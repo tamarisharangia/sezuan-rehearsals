@@ -695,6 +695,7 @@ h2{font-family:var(--f-display);font-weight:600;text-transform:uppercase;letter-
 .pl-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 .pl-top .pl-h{margin:0}
 .print-btn{white-space:nowrap}
+.print-btns{display:flex;flex-wrap:wrap;gap:6px}
 #printSheet{display:none}
 @media print{
   @page{size:A4 portrait;margin:12mm 12mm 14mm}
@@ -718,6 +719,15 @@ h2{font-family:var(--f-display);font-weight:600;text-transform:uppercase;letter-
   #printSheet ul{margin:0;padding:0 0 0 5mm}
   #printSheet li{margin:0 0 1mm}
   .ps-none{color:#888}
+  #printSheet.ps-only .ps-act+.ps-act{break-before:auto;margin-top:7mm}
+  #printSheet.ps-only col.c-sc{width:auto}
+  #printSheet.ps-only td{padding:1.5mm 3mm}
+  #printSheet.ps-only table{font-size:11pt}
+  #printSheet.ps-only td b{font-size:13pt}
+  #printSheet.ps-only td small{display:inline;margin:0 0 0 3mm;font-size:9.5pt}
+  #printSheet.ps-only .ps-act h2{font-size:20pt;margin-bottom:2mm}
+  #printSheet.ps-only .ps-act+.ps-act{margin-top:5mm}
+  #printSheet.ps-only .ps-top{margin-bottom:3mm}
 }
 </style>
 
@@ -909,24 +919,25 @@ async function delNote(id){
 }
 
 /* ---------- таблица для печати: сцена | реквизит, по актам ---------- */
-function buildPrintSheet(){
+function buildPrintSheet(withProps){
   let el=document.getElementById("printSheet");
   if(!el){ el=document.createElement("div"); el.id="printSheet"; el.setAttribute("aria-hidden","true"); document.body.appendChild(el); }
   const d=new Date(), stamp=`${d.getDate()} ${MON_G[d.getMonth()]} ${d.getFullYear()}`;
-  let h=`<header class="ps-top"><h1>Добрый человек из Сычуани</h1><p>Сцены и реквизит · на ${stamp}</p></header>`;
+  el.className=withProps?"":"ps-only";
+  let h=`<header class="ps-top"><h1>Добрый человек из Сычуани</h1><p>${withProps?"Сцены и реквизит":"Список сцен"} · на ${stamp}</p></header>`;
   for(const act of [1,2]){
-    h+=`<section class="ps-act"><h2>${act===1?"Акт I":"Акт II"}</h2><table><colgroup><col class="c-no"><col class="c-sc"><col class="c-pr"></colgroup>
-      <thead><tr><th>№</th><th>Сцена</th><th>Реквизит</th></tr></thead><tbody>`;
+    h+=`<section class="ps-act"><h2>${act===1?"Акт I":"Акт II"}</h2><table><colgroup><col class="c-no"><col class="c-sc">${withProps?`<col class="c-pr">`:""}</colgroup>
+      <thead><tr><th>№</th><th>Сцена</th>${withProps?"<th>Реквизит</th>":""}</tr></thead><tbody>`;
     SCENES.forEach((sc,i)=>{ if(sc.act!==act) return;
       const items=PROPS.filter(x=>x.scene===sc.id).sort((a,b)=>(a.at||0)-(b.at||0));
-      h+=`<tr><td class="ps-no">${String(i+1).padStart(2,"0")}</td><td><b>${esc(sc.title)}</b>${sc.note?`<small>${esc(sc.note)}</small>`:""}</td><td>${items.length?`<ul>${items.map(x=>`<li>${esc(x.text)}</li>`).join("")}</ul>`:`<span class="ps-none">—</span>`}</td></tr>`;
+      h+=`<tr><td class="ps-no">${String(i+1).padStart(2,"0")}</td><td><b>${esc(sc.title)}</b>${sc.note?`<small>${esc(sc.note)}</small>`:""}</td>${withProps?`<td>${items.length?`<ul>${items.map(x=>`<li>${esc(x.text)}</li>`).join("")}</ul>`:`<span class="ps-none">—</span>`}</td>`:""}</tr>`;
     });
     h+=`</tbody></table></section>`;
   }
   el.innerHTML=h;
 }
-function printScenes(){
-  buildPrintSheet();
+function printScenes(mode){
+  buildPrintSheet(mode!=="scenes");
   try{ window.print(); }
   catch(e){ setStatus("Печать здесь недоступна. Откройте сайт в браузере.",true); }
 }
@@ -951,7 +962,7 @@ function propsRow(sc){
 
 function viewPropList(){
   const ro=S.readOnly||!pcol;
-  let h=`<div class="pl-top"><h2 class="pl-h">Реквизит</h2><button class="btn print-btn" data-act="printtab" aria-label="Распечатать таблицу сцен и реквизита или сохранить как PDF">⎙ Распечатать / PDF</button></div>`;
+  let h=`<div class="pl-top"><h2 class="pl-h">Реквизит</h2><span class="print-btns"><button class="btn print-btn" data-act="printtab" data-mode="scenes" aria-label="Распечатать список сцен или сохранить как PDF">Сцены · PDF</button><button class="btn print-btn" data-act="printtab" data-mode="props" aria-label="Распечатать сцены с реквизитом или сохранить как PDF">Сцены + реквизит · PDF</button></span></div>`;
   SCENES.forEach((sc,i)=>{
     const items=PROPS.filter(x=>x.scene===sc.id).sort((a,b)=>(a.at||0)-(b.at||0)), edit=S.propEdit===sc.id;
     if(ro&&!items.length) return;
@@ -1215,7 +1226,7 @@ function sceneCast(sc){ // → {chips:[{id,role}|{text}], ids:Set, all:bool}
 const KIND_CLS={"пролог":"k-pro","лавка":"k-shop","интермедия":"k-int","пластика":"k-pl","танец":"k-dance","сцена":"k-sc"};
 function viewScenes(){
   const list=SCENES.map((sc,i)=>({sc,i,c:sceneCast(sc)}));
-  let h=`<div class="sc-head"><h2>Сцены <span class="muted">${SCENES.length}</span></h2><button class="btn print-btn" data-act="printtab" aria-label="Распечатать таблицу сцен и реквизита или сохранить как PDF">⎙ Распечатать / PDF</button>
+  let h=`<div class="sc-head"><h2>Сцены <span class="muted">${SCENES.length}</span></h2><span class="print-btns"><button class="btn print-btn" data-act="printtab" data-mode="scenes" aria-label="Распечатать список сцен или сохранить как PDF">Сцены · PDF</button><button class="btn print-btn" data-act="printtab" data-mode="props" aria-label="Распечатать сцены с реквизитом или сохранить как PDF">Сцены + реквизит · PDF</button></span>
     <nav class="sc-acts" aria-label="Акты"><a href="#scenes" data-act="scact" data-a="1">Акт 1</a><a href="#scenes" data-act="scact" data-a="2">Акт 2</a></nav></div>`;
   for(const act of [1,2]){
     h+=`<section class="sc-act" id="act-${act}"><h3 class="sc-act-t"><span>${act===1?"Акт I":"Акт II"}</span><i>${list.filter(x=>x.sc.act===act).length} ${plural(list.filter(x=>x.sc.act===act).length,"сцена","сцены","сцен")}</i></h3><ol class="sc-list">`;
@@ -1441,7 +1452,7 @@ document.addEventListener("click",e=>{
     case "scact": { e.preventDefault(); const el=document.getElementById("act-"+b.dataset.a); el&&el.scrollIntoView({block:"start",behavior:"smooth"}); break; }
     case "propopen": S.propEdit=b.dataset.scene; S.propDraft=""; S.propDel=null; render(); { const i=document.getElementById("propIn"); i&&i.focus(); } break;
     case "propdelno": S.propDel=null; render(); break;
-    case "printtab": printScenes(); break;
+    case "printtab": printScenes(b.dataset.mode); break;
     case "proped": { const x=PROPS.find(y=>y.id===b.dataset.id); if(!x) break; S.propEditId=x.id; S.propEditDraft=x.text; S.propDel=null; render(); const i=document.getElementById("propEd"); if(i){ i.focus(); i.setSelectionRange(i.value.length,i.value.length); } break; }
     case "propedno": S.propEditId=null; S.propEditDraft=null; render(); break;
     case "casttog": { S.castOpen=S.castOpen||new Set(); const id=b.dataset.scene; S.castOpen.has(id)?S.castOpen.delete(id):S.castOpen.add(id); render(); break; }
