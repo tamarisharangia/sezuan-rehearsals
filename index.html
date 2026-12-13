@@ -673,6 +673,23 @@ h2{font-family:var(--f-display);font-weight:600;text-transform:uppercase;letter-
 .pl-g.pl-none h3{color:var(--muted)}
 .pl-g.pl-none{margin-bottom:10px}
 .pl-form{margin-top:8px}
+
+/* правка реквизита */
+.prop-ctl,.pl-ctl,.prop-ask,.pl-ask{display:inline-flex;align-items:center;gap:2px;flex:none}
+.prop-e{border:0;background:transparent;color:var(--muted);padding:2px;cursor:pointer;min-width:28px;min-height:28px;display:inline-grid;place-items:center}
+.prop-e svg{width:15px;height:15px}
+.prop-e:hover{color:var(--jade)}
+.prop-edli{width:100%}
+.prop-ed{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.prop-ed input{flex:1 1 180px;font:inherit;font-size:16px;padding:8px 12px;border:1px solid var(--jade);border-radius:8px;background:var(--paper);color:var(--ink)}
+.pl-row{display:flex;align-items:center;gap:6px;padding-right:8px}
+.pl-row .pl-i{flex:1;min-width:0}
+.pl-row .prop-ed{padding:8px 12px}
+.pl-row .prop-x,.pl-row .prop-e{min-width:36px;min-height:36px;font-size:18px}
+.pl-row.del{background:color-mix(in srgb,var(--seal) 8%,transparent)}
+.pl-ask .prop-do{background:var(--seal);color:#fff;border:0;border-radius:4px;font:inherit;font-size:13px;font-weight:600;padding:6px 10px;cursor:pointer}
+.pl-ask .prop-no{background:transparent;color:var(--ink);border:0;font:inherit;font-size:13px;text-decoration:underline;padding:6px 8px;cursor:pointer}
+.prop.del .prop-e{display:none}
 </style>
 
 <div class="rail l" aria-hidden="true"><span>排练 · 2026</span><span>Добрый человек из Сычуани</span><span>01 / 02</span></div>
@@ -864,11 +881,17 @@ async function delNote(id){
 
 /* ---------- реквизит: общий список, добавляет любой ---------- */
 var PROPS, pcol; if(!Array.isArray(PROPS)) PROPS=[];
+
+const PEN_ICON='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2.5l2.5 2.5L6 12.5 3 13l.5-3z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+function propEditForm(x){ return `<form class="prop-ed" data-id="${esc(x.id)}"><input id="propEd" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="Исправить реквизит" value="${esc(S.propEditDraft??x.text)}"><button class="btn primary" type="submit">Сохранить</button><button class="btn ghost" type="button" data-act="propedno">Отмена</button></form>`; }
+function propCtl(x,cls){ return S.propDel===x.id
+  ? `<span class="${cls}-ask"><button class="prop-do" data-act="propdel" data-id="${esc(x.id)}">Удалить</button><button class="prop-no" data-act="propdelno">Отмена</button></span>`
+  : `<span class="${cls}-ctl"><button class="prop-e" data-act="proped" data-id="${esc(x.id)}" aria-label="Изменить «${esc(x.text)}»" title="Изменить">${PEN_ICON}</button><button class="prop-x" data-act="propdel" data-id="${esc(x.id)}" aria-label="Удалить «${esc(x.text)}»" title="Удалить">×</button></span>`; }
 function propsRow(sc){
   const items=PROPS.filter(x=>x.scene===sc.id).sort((a,b)=>(a.at||0)-(b.at||0));
   const edit=S.propEdit===sc.id, ro=S.readOnly||!pcol;
   return `<div class="sc-props"><span class="sc-k">Реквизит</span>
-    <ul class="props">${items.map(x=>`<li class="prop${S.propDel===x.id?" del":""}"><i aria-hidden="true"></i><span>${esc(x.text)}</span>${ro?"":(S.propDel===x.id?`<button class="prop-do" data-act="propdel" data-id="${esc(x.id)}">Удалить</button><button class="prop-no" data-act="propdelno">Отмена</button>`:`<button class="prop-x" data-act="propdel" data-id="${esc(x.id)}" aria-label="Удалить «${esc(x.text)}»">×</button>`)}</li>`).join("")}${!items.length&&!edit?`<li class="prop tbd">пока пусто</li>`:""}</ul>
+    <ul class="props">${items.map(x=>S.propEditId===x.id&&!ro?`<li class="prop-edli">${propEditForm(x)}</li>`:`<li class="prop${S.propDel===x.id?" del":""}"><i aria-hidden="true"></i><span>${esc(x.text)}</span>${ro?"":propCtl(x,"prop")}</li>`).join("")}${!items.length&&!edit?`<li class="prop tbd">пока пусто</li>`:""}</ul>
     ${ro?"":(edit?`<form class="prop-add" data-scene="${sc.id}"><input id="propIn" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="Например: зонтик Шен Де" aria-label="Новый реквизит" value="${esc(S.propDraft||"")}"><button class="btn primary" type="submit">Добавить</button><button class="btn ghost" type="button" data-act="propclose">Готово</button></form>`
       :`<button class="prop-plus" data-act="propopen" data-scene="${sc.id}">+ Добавить реквизит</button>`)}
   </div>`;
@@ -881,12 +904,21 @@ function viewPropList(){
     const items=PROPS.filter(x=>x.scene===sc.id).sort((a,b)=>(a.at||0)-(b.at||0)), edit=S.propEdit===sc.id;
     if(ro&&!items.length) return;
     h+=`<section class="pl-g${items.length?"":" pl-none"}"><h3><span>${String(i+1).padStart(2,"0")}</span>${esc(sc.title)}</h3>
-      ${items.length?`<ul>${items.map(x=>`<li><label class="pl-i"><input type="checkbox" data-prop="${esc(x.id)}"${x.have?" checked":""}${ro?" disabled":""}><span>${esc(x.text)}</span></label></li>`).join("")}</ul>`:""}
+      ${items.length?`<ul>${items.map(x=>S.propEditId===x.id&&!ro?`<li class="pl-row">${propEditForm(x)}</li>`:`<li class="pl-row${S.propDel===x.id?" del":""}"><label class="pl-i"><input type="checkbox" data-prop="${esc(x.id)}"${x.have?" checked":""}${ro?" disabled":""}><span>${esc(x.text)}</span></label>${ro?"":propCtl(x,"pl")}</li>`).join("")}</ul>`:""}
       ${ro?"":(edit?`<form class="prop-add pl-form" data-scene="${sc.id}"><input id="propIn" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="Новый реквизит" aria-label="Новый реквизит для сцены ${esc(sc.title)}" value="${esc(S.propDraft||"")}"><button class="btn primary" type="submit">Добавить</button><button class="btn ghost" type="button" data-act="propclose">Готово</button></form>`
         :`<button class="prop-plus" data-act="propopen" data-scene="${sc.id}">+ Добавить реквизит</button>`)}
     </section>`;
   });
   return h;
+}
+async function saveProp(id,text){
+  text=text.trim().slice(0,80); const x=PROPS.find(y=>y.id===id); if(!x||!pcol) return;
+  S.propEditId=null; S.propEditDraft=null;
+  if(!text||text===x.text){ render(); return; }
+  const old=x.text; x.text=text; render();
+  const body={scene:x.scene,text,at:x.at||0}; if(typeof x.have==="boolean") body.have=x.have;
+  try{ await pcol.doc(id).set(body); setStatus("Реквизит исправлен."); }
+  catch(e){ x.text=old; render(); setStatus("Не удалось сохранить изменение. Проверьте интернет.",true); }
 }
 async function toggleProp(id,have){
   const x=PROPS.find(y=>y.id===id); if(!x||!pcol) return;
@@ -1036,7 +1068,7 @@ function render(){
   document.querySelectorAll(".tabs a").forEach(a=>a.classList.toggle("on", a.dataset.tab===S.view));
   const app=document.getElementById("app");
   if(!S.loaded){ app.innerHTML=`<div class="empty">Загружаю расписание…</div>`; return; }
-  if((S.view==="scenes"||S.view==="props")&&S.view===S.shownView&&!S.keepFocus&&document.activeElement&&["propIn","plIn","noteIn"].includes(document.activeElement.id)){ S.pendingRender=true; return; }
+  if((S.view==="scenes"||S.view==="props")&&S.view===S.shownView&&!S.keepFocus&&document.activeElement&&["propIn","plIn","noteIn","propEd"].includes(document.activeElement.id)){ S.pendingRender=true; return; }
   const nowEl=document.getElementById("now"); if(nowEl){ try{ nowEl.innerHTML=viewNow(); }catch(e){ /* до полной загрузки скрипта */ } }
   S.shownView=S.view;
   app.innerHTML = S.view==="me"?viewMe(): S.view==="scenes"?viewScenes(): S.view==="props"?viewPropList(): S.view==="plan"?viewPlan(): viewCal();
@@ -1324,7 +1356,7 @@ function viewDay(){
 
 /* ---------- events ---------- */
 document.addEventListener("click",e=>{
-  if(S.propDel&&!e.target.closest(".prop.del")){ S.propDel=null; render(); if(!e.target.closest("[data-act]")) return; }
+  if(S.propDel&&!e.target.closest(".prop.del,.pl-row.del")){ S.propDel=null; render(); if(!e.target.closest("[data-act]")) return; }
   if(S.noteDel&&!e.target.closest(".note.del")){ S.noteDel=null; render(); if(!e.target.closest("[data-act]")) return; }
   const b=e.target.closest("[data-act]"); if(!b||b.tagName==="SELECT") return;
   const a=b.dataset.act, iso=b.dataset.d;
@@ -1357,6 +1389,8 @@ document.addEventListener("click",e=>{
     case "scact": { e.preventDefault(); const el=document.getElementById("act-"+b.dataset.a); el&&el.scrollIntoView({block:"start",behavior:"smooth"}); break; }
     case "propopen": S.propEdit=b.dataset.scene; S.propDraft=""; S.propDel=null; render(); { const i=document.getElementById("propIn"); i&&i.focus(); } break;
     case "propdelno": S.propDel=null; render(); break;
+    case "proped": { const x=PROPS.find(y=>y.id===b.dataset.id); if(!x) break; S.propEditId=x.id; S.propEditDraft=x.text; S.propDel=null; render(); const i=document.getElementById("propEd"); if(i){ i.focus(); i.setSelectionRange(i.value.length,i.value.length); } break; }
+    case "propedno": S.propEditId=null; S.propEditDraft=null; render(); break;
     case "casttog": { S.castOpen=S.castOpen||new Set(); const id=b.dataset.scene; S.castOpen.has(id)?S.castOpen.delete(id):S.castOpen.add(id); render(); break; }
     case "noteopen": S.noteEdit=b.dataset.scene; S.noteDraft=""; S.noteDel=null; render(); { const i=document.getElementById("noteIn"); i&&i.focus(); } break;
     case "noteclose": S.noteEdit=null; S.noteDraft=""; render(); break;
@@ -1394,6 +1428,8 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("input",e=>{ if(e.target.id==="crPlaceText"&&S.create) S.create.placeText=e.target.value; });
 document.addEventListener("submit",e=>{
+  const ef=e.target.closest(".prop-ed");
+  if(ef){ e.preventDefault(); saveProp(ef.dataset.id,ef.querySelector("input").value); return; }
   const nf=e.target.closest(".note-add");
   if(nf){ e.preventDefault(); const t=nf.querySelector("textarea"); S.keepFocus=true; addNote(nf.dataset.scene,t.value).then(()=>{ const n=document.getElementById("noteIn"); if(n){ n.value=""; n.focus(); } S.keepFocus=false; }); return; }
   const f=e.target.closest(".prop-add"); if(!f) return; e.preventDefault();
@@ -1401,8 +1437,8 @@ document.addEventListener("submit",e=>{
   const scene=sel?sel.value:f.dataset.scene; if(sel){ S.plScene=scene; S.plDraft=""; }
   S.keepFocus=true; addProp(scene,v).then(()=>{ const n=document.getElementById(iid); if(n){ n.value=""; n.focus(); } S.keepFocus=false; });
 });
-document.addEventListener("input",e=>{ if(e.target.id==="propIn") S.propDraft=e.target.value; if(e.target.id==="plIn") S.plDraft=e.target.value; if(e.target.id==="noteIn") S.noteDraft=e.target.value; });
-document.addEventListener("focusout",e=>{ if(["propIn","plIn","noteIn"].includes(e.target.id)&&S.pendingRender){ setTimeout(()=>{ if(document.activeElement&&["propIn","plIn","noteIn"].includes(document.activeElement.id)) return; S.pendingRender=false; render(); },0); } });
+document.addEventListener("input",e=>{ if(e.target.id==="propIn") S.propDraft=e.target.value; if(e.target.id==="plIn") S.plDraft=e.target.value; if(e.target.id==="noteIn") S.noteDraft=e.target.value; if(e.target.id==="propEd") S.propEditDraft=e.target.value; });
+document.addEventListener("focusout",e=>{ if(["propIn","plIn","noteIn","propEd"].includes(e.target.id)&&S.pendingRender){ setTimeout(()=>{ if(document.activeElement&&["propIn","plIn","noteIn","propEd"].includes(document.activeElement.id)) return; S.pendingRender=false; render(); },0); } });
 document.addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target.id==="crPlaceText"){ e.preventDefault(); saveReh(); } });
 document.addEventListener("change",e=>{
   const t=e.target;
@@ -1427,6 +1463,7 @@ function route(){
 }
 document.addEventListener("keydown",e=>{
   if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)&&e.target.id==="noteIn"){ e.preventDefault(); e.target.form&&e.target.form.requestSubmit(); return; }
+  if(e.key==="Escape"&&S.propEditId){ S.propEditId=null; S.propEditDraft=null; render(); return; }
   if(e.key==="Escape"&&S.noteDel){ S.noteDel=null; render(); return; }
   if(e.key==="Escape"&&S.noteEdit){ S.noteEdit=null; S.noteDraft=""; render(); return; }
   if(e.key==="Escape"&&S.propDel){ S.propDel=null; render(); return; }
