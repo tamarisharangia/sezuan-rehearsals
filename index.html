@@ -1,13 +1,25 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Общее расписание репетиций: отметьте, когда вы можете, и посмотрите, кто свободен в нужный день.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="График репетиций спектакля «Добрый человек из Сычуани»: кто когда может, сцены и реквизит.">
+<script>try{var t=localStorage.getItem("theme");document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <title>График репетиций. Добрый человек из Сычуани</title>
+<meta name="theme-color" content="#F4EFE3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1022" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Сычуань">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+</head>
+<body>
 <style>
 /* Layout: poster-like header (red condensed title + ASCII cookie in a double frame), then a calm working column; blue = time data, red = headings and "не могу". */
 :root{
@@ -30,9 +42,7 @@
   --track:#1E2142; --tick:#2D3160; --jade:#6690FF; --jade-ink:#0A0C1C; --seal:#FF3D63; --on-red:#14060A; --warn:#E4AA4C; color-scheme:dark}
 
 *{box-sizing:border-box}
-:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
-[hidden]{display:none!important}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45}
 .wrap{max-width:980px;margin:0 auto;padding-block:18px 64px;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
 button,select{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -447,6 +457,29 @@ h2{font-family:var(--f-display);font-weight:600;text-transform:uppercase;letter-
 }
 @media (prefers-reduced-motion:no-preference){.seg{transition:left .2s,width .2s}}
 @media (prefers-reduced-motion:reduce){.ck-stage canvas{transition:none}.ck-slip.show{animation:none}}
+
+/* ---------- iOS: зоны нажатия 44 pt и поля без автоувеличения ---------- */
+@media (max-width:760px), (pointer:coarse){
+  .theme-btn,.cr-x{width:44px;height:44px}
+  .tabs a{min-height:44px;display:flex;align-items:center;justify-content:center}
+  .btn{min-height:44px;padding:8px 14px}
+  .mnav .btn{width:44px;height:44px;padding:0}
+  select,input,textarea{font-size:16px}
+  .erow select{min-height:44px;padding:8px 10px}
+  .cr-place{min-height:44px;padding:8px 16px}
+  .cr-mnav{min-width:44px}
+  .cr-t select{min-height:44px}
+  .ck-again{min-height:44px;padding:12px 10px;font-size:.78rem}
+  .sheet-panel{max-height:92dvh}
+  .sheet-panel.drag{transition:none}
+  .sheet-panel.snap{transition:transform .22s cubic-bezier(.2,.9,.3,1)}
+  .sheet-bg{touch-action:none}
+}
+@media (max-width:760px){
+  .sheet-grip{width:44px;height:5px;margin:4px auto 6px;position:relative}
+  .sheet-grip::after{content:"";position:absolute;inset:-14px -40px}
+}
+
 /* ---------- форма репетиции: по макету Paper (390 × 559) ---------- */
 @font-face{font-family:"Suisse Intl";src:url("fonts/SuisseIntl-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:"Suisse Intl";src:url("fonts/SuisseIntl-Bold.woff2") format("woff2");font-weight:700;font-style:normal;font-display:swap}
@@ -499,24 +532,135 @@ h2{font-family:var(--f-display);font-weight:600;text-transform:uppercase;letter-
 @keyframes pbopen{from{opacity:0;transform:translateY(-8px)}}
 .cr3 .cr-chips{max-height:240px}
 @media (prefers-reduced-motion:reduce){ .cr3 .cr-pbox.anim{animation:none} }
+
+/* ---------- шапка: компактная, с блоком «Ближайшее» ---------- */
+.kicker{align-items:flex-start}
+.kicker>span{flex:1;min-width:0;padding-top:4px;line-height:1.5}
+.kicker .theme-btn{flex:none;margin-top:-6px}
+@media (max-width:760px){ .kicker{letter-spacing:.12em} .now{margin-top:14px} }
+.now{margin:18px 0 0;display:flex;flex-direction:column;gap:10px}
+.now-load{font-family:var(--f-mono);font-size:.8rem;color:var(--muted)}
+.now-main{border:1px solid var(--ink);border-radius:14px;background:var(--card);padding:16px 18px 16px;display:flex;flex-direction:column;gap:6px;cursor:pointer;position:relative}
+.now-main:hover{box-shadow:4px 4px 0 var(--ink)}
+.now-main.empty-now{cursor:default;align-items:flex-start}.now-main.empty-now:hover{box-shadow:none}
+.now-lbl{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-family:var(--f-mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.now-lbl b{color:var(--seal);font-weight:600}
+.now-lbl em{font-style:normal;color:var(--jade);border:1px solid currentColor;border-radius:999px;padding:1px 8px;letter-spacing:.04em;text-transform:none}
+.now-time{font-family:var(--f-display);font-weight:600;font-size:clamp(2.6rem,7vw,3.8rem);line-height:1;color:var(--jade);letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.now-time span{color:var(--muted);margin:0 .08em;font-weight:400}
+.now-when{font-size:1.05rem;color:var(--ink)}
+.now-none{font-family:var(--f-display);font-weight:600;font-size:2rem;text-transform:uppercase;color:var(--ink);line-height:1.1;margin:2px 0 8px}
+.now-ppl{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.now-ppl .cr-tag{height:24px;padding:4px 10px;font-size:13px}
+.now-ppl .cr-tag.me{outline:2px solid var(--jade);outline-offset:1px}
+.now-warn{font-size:.8rem;color:var(--seal)}
+.now-k{display:block;font-family:var(--f-mono);font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.now-next{display:flex;flex-direction:column;gap:2px;padding:0 4px}
+.now-row{border:0;background:transparent;padding:5px 0;text-align:left;font:inherit;font-size:.92rem;color:var(--muted);cursor:pointer;border-bottom:1px dashed var(--line)}
+.now-row b{color:var(--ink);font-weight:600;margin-right:6px}
+.now-row:hover b{color:var(--jade)}
+.now-more{font-size:.85rem;color:var(--jade);padding-top:6px}
+.now-tip{display:block;padding:8px 4px 0;text-decoration:none;color:var(--muted);font-size:.92rem}
+.now-tip b{color:var(--ink)}
+.now-tip:hover b{color:var(--jade)}
+.now-tip.warn b{color:var(--seal)}
+@media (min-width:761px){ .now{max-width:640px} }
+
+/* ---------- вкладка «Сцены» (макет) ---------- */
+[data-act="newreh"],.day-reh{display:none!important}
+.sc-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 20px;margin-bottom:14px}
+.sc-head h2{margin:0;margin-right:auto}
+.sc-head h2 .muted{font-family:var(--f-mono);font-size:.9rem;font-weight:400}
+.sc-who{display:flex;flex-direction:column;gap:4px}
+.sc-who select{font:inherit;font-size:16px;padding:8px 32px 8px 12px;border:1px solid var(--ink);border-radius:10px;background:var(--card);color:var(--ink);max-width:min(320px,100%)}
+.sc-acts{display:flex;gap:6px}
+.sc-acts a{font-family:var(--f-mono);font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:8px 14px}
+.sc-acts a:hover{border-color:var(--ink)}
+.sc-sum{margin:0 0 14px;color:var(--muted)}.sc-sum b{color:var(--jade)}
+.sc-act{scroll-margin-top:80px}
+.sc-act-t{display:flex;align-items:baseline;gap:12px;margin:22px 0 10px;font-family:var(--f-display);font-weight:700;text-transform:uppercase;color:var(--seal);font-size:2.2rem;line-height:1;letter-spacing:.01em}
+.sc-act-t i{font-style:normal;font-family:var(--f-mono);font-size:.75rem;color:var(--muted);font-weight:400;letter-spacing:.1em}
+.sc-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.sc{display:block;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);transition:opacity .15s}
+.sc.dim{opacity:.35}
+.sc-no{font-family:var(--f-mono);font-weight:600;font-size:.95rem;color:var(--jade)}
+.sc-body{min-width:0;display:flex;flex-direction:column;gap:8px}
+.sc-top{display:flex;gap:10px;align-items:center}
+.sc-kind{font-family:var(--f-mono);font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;padding:2px 8px;border-radius:4px;border:1px solid currentColor;color:var(--muted)}
+.sc-kind.k-shop{color:var(--ink)}
+.sc-kind.k-int{color:var(--jade)}
+.sc-kind.k-pl,.sc-kind.k-dance{color:var(--seal)}
+.sc-kind.k-pro{color:var(--ink);background:var(--track)}
+.sc-t{margin:0;font-family:var(--f-display);font-weight:600;text-transform:uppercase;font-size:1.35rem;line-height:1.1;letter-spacing:.01em}
+.sc-note{margin:-4px 0 0;color:var(--muted);font-size:.92rem}
+.sc-empty{margin:0;color:var(--muted);font-size:.85rem;font-style:italic}
+.sc-cast{display:flex;flex-wrap:wrap;gap:5px}
+.sc-c{display:inline-flex;align-items:baseline;gap:5px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--paper);font-size:13px;line-height:16px}
+.sc-c b{font-weight:600}.sc-c small{font-size:12px;color:var(--muted)}
+.sc-c.me{border-color:var(--jade);box-shadow:inset 0 0 0 1px var(--jade)}.sc-c.me b{color:var(--jade)}
+.sc-c.grp{background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:600}.sc-c.grp small{color:inherit;opacity:.7}
+.sc-c.all{background:var(--jade);color:#fff;border-color:var(--jade);font-weight:600}
+.sc-c.tbd{border-style:dashed;color:var(--muted);background:transparent}
+.sc-props{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:8px;border-top:1px dashed var(--line)}
+.sc-props:has(.prop.tbd){padding-top:6px}
+.sc-k{font-family:var(--f-mono);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+.prop{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 6px;border:1px solid var(--seal);border-radius:6px;font-size:13px;color:var(--ink);background:color-mix(in srgb,var(--seal) 6%,transparent)}
+.prop i{width:10px;height:10px;background:var(--seal);transform:rotate(45deg);flex:none}
+.prop small{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.prop small::before{content:"· "}
+.prop.tbd{border:0;background:transparent;color:var(--muted);padding:0;font-size:12px;font-style:italic}
+.sc-go{align-self:flex-start;border:0;background:transparent;padding:4px 0;font:inherit;font-size:.9rem;color:var(--jade);cursor:pointer}
+.sc-go:hover{text-decoration:underline}
+@media (min-width:1000px){ .sc-list{display:grid;grid-template-columns:1fr 1fr;align-items:start} }
+
+@media (max-width:760px){
+  .sc{padding:12px 14px}
+  .sc-t{font-size:1.2rem}
+  .sc-head{align-items:stretch}.sc-who{flex:1}.sc-who select{max-width:none;width:100%}
+}
+
+/* реквизит */
+.props{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.prop span{overflow-wrap:anywhere}
+.prop-x{border:0;background:transparent;color:var(--muted);font:inherit;font-size:15px;line-height:1;padding:2px 2px 2px 4px;cursor:pointer;min-width:24px;min-height:24px}
+.prop-x:hover{color:var(--seal)}
+.prop.del{border-color:var(--seal);background:var(--seal);color:#fff}.prop.del i{background:#fff}
+.prop.del .prop-x{color:#fff;font-size:12px;font-weight:600}
+.prop-plus{border:0;background:transparent;padding:4px 0;font:inherit;font-size:.88rem;color:var(--jade);cursor:pointer;align-self:flex-start}
+.prop-plus:hover{text-decoration:underline}
+.prop-add{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.prop-add input{flex:1 1 180px;font:inherit;font-size:16px;padding:8px 12px;border:1px solid var(--ink);border-radius:8px;background:var(--paper);color:var(--ink)}
+.sc-props{flex-direction:column;align-items:flex-start}
+
+/* вкладка «Реквизит»: чек-лист */
+.pl-h{margin:0 0 12px}
+.pl-g{margin:0 0 18px}
+.pl-g h3{display:flex;gap:10px;align-items:baseline;margin:0 0 6px;font-family:var(--f-display);font-weight:600;text-transform:uppercase;font-size:1.05rem;letter-spacing:.01em}
+.pl-g h3 span{font-family:var(--f-mono);font-size:.85rem;color:var(--jade)}
+.pl-g ul{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden}
+.pl-g li+li{border-top:1px solid var(--line)}
+.pl-i{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 14px;cursor:pointer}
+.pl-i input{width:22px;height:22px;margin:0;accent-color:var(--jade);flex:none;cursor:pointer}
+
+@media (max-width:760px){ .tabs a{font-size:.82rem;letter-spacing:.02em;padding:9px 4px} }
+.prop.del .prop-do,.prop.del .prop-no{border:0;border-radius:4px;font:inherit;font-size:12px;font-weight:600;padding:4px 8px;cursor:pointer;min-height:26px}
+.prop.del .prop-do{background:#fff;color:var(--seal)}
+.prop.del .prop-no{background:transparent;color:#fff;text-decoration:underline}
 </style>
-<script>try{var t=localStorage.getItem("theme");document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}</script>
-</head>
-<body>
 
 <div class="rail l" aria-hidden="true"><span>排练 · 2026</span><span>Добрый человек из Сычуани</span><span>01 / 02</span></div>
-<div class="rail r" aria-hidden="true"><span>02.11 — 20.12</span><span>21 участник</span><span>08:00 — 24:00</span></div>
+<div class="rail r" aria-hidden="true"><span>02.11 — 20.12</span><span>20 участников</span><span>08:00 — 24:00</span></div>
 <div class="wrap">
   <header class="top">
     <div>
-      <div class="kicker"><b>排练</b><span>Репетиции · ноябрь — декабрь 2026</span><button type="button" class="theme-btn" id="themeBtn" aria-label="Включить тёмную тему" title="Светлая / тёмная тема"></button></div>
-      <h1><span>График</span><span>репетиций</span><small class="play">Добрый человек из Сычуани</small></h1>
-      <p class="sub"><i>02.11</i> — <i>20.12</i> · 21 участник · время с 08:00 до 24:00</p>
+      <div class="kicker"><b>排练</b><span>Добрый человек из Сычуани · 02.11 — 20.12</span><button type="button" class="theme-btn" id="themeBtn" aria-label="Включить тёмную тему" title="Светлая / тёмная тема"></button></div>
+      <h1 class="sr">График репетиций. Добрый человек из Сычуани</h1>
       <div class="navrow" id="navrow">
         <nav class="tabs" aria-label="Разделы">
           <a href="#me" data-tab="me">Мои часы</a>
           <a href="#calendar" data-tab="calendar"><span class="t-full">Кто когда может</span><span class="t-short">Кто может</span></a>
-          <a href="#plan" data-tab="plan"><span class="t-full">График репетиций</span><span class="t-short">График</span></a>
+          <a href="#scenes" data-tab="scenes">Сцены</a>
+          <a href="#props" data-tab="props">Реквизит</a>
         </nav>
       </div>
     </div>
@@ -545,36 +689,22 @@ h2{font-family:var(--f-display);font-weight:600;text-transform:uppercase;letter-
   <div id="cookieSlot" class="cookie-slot"></div>
 </div>
 
-<!-- Firebase SDK -->
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>
-/* ======= НАСТРОЙКИ FIREBASE: замените значения на свои (README, раздел 3) ======= */
-const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyAYeQq4yTMTAErJny5Gwz7NJsYlp4cGN70",
-  authDomain: "sezuanvibes.firebaseapp.com",
-  projectId: "sezuanvibes",
-  storageBucket: "sezuanvibes.firebasestorage.app",
-  messagingSenderId: "121055121936",
-  appId: "1:121055121936:web:fb3632293cf51290c13095"
-};
-</script>
 <script>
 const PEOPLE = [
   ["p01","Лера","Шэн Дэ"],["p02","Андрей","Сун"],["p03","Таня","Ян"],
   ["p04","Тамари","Бог"],["p05","Аля","Бог"],["p06","Женя","Бог"],
   ["p07","Игорь","Водонос Ван"],["p08","Кэти","Ми Цу"],["p09","Ксюша","Лин То / Проститутка"],
-  ["p10","Ксюша","Шин"],["p11","Дима Сурнов","Продавец ковров / Племянник"],["p12","Олеся","Продавец ковров / Проститутка"],
+  ["p10","Ксюша","Шин"],["p11","Дима Сурнов","Продавец ковров / Племянник / Брат"],["p12","Олеся","Продавец ковров / Проститутка"],
   ["p13","Лёня","Ребёнок"],["p14","Оля","Дедушка"],["p15","Софи","Официант / Бонза"],
   ["p16","Коля","Шу Фу"],["p17","Антон","Полицейский"],["p18","Саша","Невестка"],
-  ["p19","Дима","Муж"],["p20","Юля","Жена"],["p21","Дима Твердов","Брат"]
+  ["p19","Дима","Муж"],["p20","Юля","Жена"]
 ].map(([id,name,role])=>({id,name,role}));
 const PM = Object.fromEntries(PEOPLE.map(p=>[p.id,p]));
-const SHORT={p09:"Ксюша Лин То",p10:"Ксюша Шин",p11:"Дима С.",p19:"Дима Муж",p21:"Дима Тв."};
+const SHORT={p09:"Ксюша Лин То",p10:"Ксюша Шин",p11:"Дима С.",p19:"Дима Муж"};
 const shortName=p=>SHORT[p.id]||p.name;
 const GROUPS = [
   {id:"gods",   name:"Боги",  ids:["p04","p05","p06"]},
-  {id:"family", name:"Семья", ids:["p20","p19","p12","p11","p18","p21","p14","p13"]}
+  {id:"family", name:"Семья", ids:["p20","p19","p12","p11","p18","p14","p13"]}
 ];
 
 const T0=480, T1=1440, SPAN=T1-T0, NS=32; // 08:00–24:00, 30-min slots
@@ -599,7 +729,7 @@ const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k
 /* ---------- state ---------- */
 const data={};               // pid -> {days:{iso:[[s,e],...]}}
 const S={view:"me", day:null, me:null, open:null, from:1080, to:1260, confirm:null, slot:null,
-         need:new Set((ls.get("need")||"").split(",").filter(id=>PM[id])), loaded:false, readOnly:false, noDb:false};
+         need:new Set((ls.get("need")||"").split(",").filter(id=>PM[id])), loaded:false, readOnly:false, noDb:false, scWho:""};
 if(!PM[S.me]) S.me=null;
 
 const daysOf=pid=>(data[pid]&&data[pid].days)||{};
@@ -621,19 +751,17 @@ function merge(list){
   return out;
 }
 
-/* ---------- persistence (Firebase Firestore) ---------- */
-// Firestore не хранит массивы массивов, поэтому промежуток хранится строкой "1080-1260" (минуты от полуночи).
-const toStore=days=>Object.fromEntries(Object.entries(days).map(([k,v])=>[k,v.map(r=>r[0]+"-"+r[1])]));
-const fromStore=days=>Object.fromEntries(Object.entries(days||{}).map(([k,v])=>[k,(Array.isArray(v)?v:[]).map(x=>String(x).split("-").map(Number)).filter(r=>r.length===2&&r[0]<r[1])]));
+/* ---------- persistence ---------- */
+const packDays=days=>Object.fromEntries(Object.entries(days).map(([k,v])=>[k,(v||[]).map(r=>r[0]+"-"+r[1])]));
+const unpackDays=days=>Object.fromEntries(Object.entries(days).map(([k,v])=>[k,(Array.isArray(v)?v:[]).map(r=>Array.isArray(r)?[+r[0],+r[1]]:String(r).split("-").map(Number)).filter(r=>r.length===2&&r[0]<r[1])]));
 let col=null; const dirty=new Set(), timers={}, writing={}, again={};
-const RO_MSG="Сохранение запрещено правилами базы данных. Владельцу сайта: проверьте правила Firestore (раздел 4 в README).";
 function setStatus(msg,err){const el=document.getElementById("status"); el.textContent=msg||""; el.classList.toggle("err",!!err);}
 function mutate(pid, fn){
   if(S.readOnly) return;
   if(!data[pid]) data[pid]={days:{}};
   const days={...daysOf(pid)}; fn(days); data[pid]={days};
   render();
-  if(!col){ setStatus("Нет связи с базой — изменения видны только вам до перезагрузки.",true); return; }
+  if(!col){ setStatus("Нет связи с общим расписанием — изменения видны только вам до перезагрузки.",true); return; }
   dirty.add(pid); clearTimeout(timers[pid]); setStatus("Сохраняю…");
   timers[pid]=setTimeout(()=>flush(pid),600);
 }
@@ -641,31 +769,85 @@ async function flush(pid){
   if(writing[pid]){again[pid]=true;return}
   writing[pid]=true;
   try{
-    await col.doc(pid).set({days:toStore(daysOf(pid)), updatedAt:Date.now()});
+    await col.doc(pid).set({days:packDays(daysOf(pid)), updatedAt:Date.now()});
     setStatus("Сохранено. Остальные видят изменения сразу.");
   }catch(e){
-    if(e&&e.code==="permission-denied"){S.readOnly=true; setStatus(RO_MSG,true); render();}
+    if(e&&e.code==="permission-denied"){ setStatus("Сохранение запрещено правилами базы. Обновите правила Firestore (см. README).",true); }
+    else if(e&&e.code==="unavailable"){ setTimeout(()=>flush(pid),1500+Math.random()*1500); writing[pid]=false; return; }
     else setStatus("Не удалось сохранить. Проверьте интернет и повторите действие.",true);
   }
   writing[pid]=false;
   if(again[pid]){again[pid]=false; flush(pid);} else dirty.delete(pid);
 }
-(function(){
-  if(!window.firebase || !FIREBASE_CONFIG.projectId || FIREBASE_CONFIG.projectId.startsWith("ВСТАВЬТЕ")){
-    S.noDb=true; S.loaded=true; render();
-    setStatus("База данных не подключена: вставьте настройки Firebase в index.html (раздел 3 в README).",true); return;
-  }
-  firebase.initializeApp(FIREBASE_CONFIG);
-  col=firebase.firestore().collection("avail");
-  rcol=firebase.firestore().collection("rehearsals");
+(async()=>{
+  const FIREBASE_CONFIG={
+    apiKey:"AIzaSyAYeQq4yTMTAErJny5Gwz7NJsYlp4cGN70",
+    authDomain:"sezuanvibes.firebaseapp.com",
+    projectId:"sezuanvibes",
+    storageBucket:"sezuanvibes.firebasestorage.app",
+    messagingSenderId:"121055121936",
+    appId:"1:121055121936:web:fb3632293cf51290c13095"
+  };
+  let db=null;
+  try{ if(window.firebase){ firebase.initializeApp(FIREBASE_CONFIG); db=firebase.firestore(); } }catch(e){ db=null; }
+  if(!db){ S.noDb=true; S.loaded=true; render(); setStatus("Не удалось подключиться к базе. Проверьте интернет и обновите страницу.",true); return; }
+  col=db.collection("avail");
+  rcol=db.collection("rehearsals");
+  pcol=db.collection("props");
+  pcol.onSnapshot(snap=>{ PROPS=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>typeof x.text==="string"); render();
+    if(!snap.metadata.fromCache&&!snap.docs.length&&!window.__seeded){ window.__seeded=true;
+      [["s09","Камера (у Внука)"],["s09","Стол"],["s11","Закадровое видео"],["s16","Пластиковый ребёнок (у Вана)"],["s18","Телега"],["s18","Пакеты"],["s19","Мешки"]]
+        .forEach(([scene,text],i)=>pcol.doc("seed0"+(i+1)).set({scene,text,at:i+1}).catch(e=>{ if(e&&e.code==="permission-denied") setStatus("Реквизит не загружается: в Firebase не опубликованы новые правила базы (firestore.rules). Опубликуйте их и обновите страницу.",true); })); }
+  }, e=>{ if(e&&e.code==="permission-denied") setStatus("Реквизит не загружается: в Firebase не опубликованы новые правила базы (firestore.rules). Опубликуйте их и обновите страницу.",true); });
   rcol.onSnapshot(snap=>{ REH=snap.docs.map(d=>({id:d.id,...d.data()})).filter(r=>DI[r.date]!==undefined); render(); }, ()=>{});
-  const slow=setTimeout(()=>{ if(!S.loaded){S.loaded=true; render();} setStatus("Не получается связаться с базой — данные могут быть неполными.",true); },10000);
+  const slow=setTimeout(()=>{ if(!S.loaded){S.loaded=true; render();} setStatus("Не получается связаться с сервером — данные могут быть неполными.",true); },10000);
   col.onSnapshot(snap=>{
-    snap.docs.forEach(d=>{ if(!dirty.has(d.id) && PM[d.id]){ data[d.id]={days:fromStore((d.data()||{}).days)}; } });
-    if(!snap.metadata.fromCache){ clearTimeout(slow); const st=document.getElementById("status"); if(st.classList.contains("err")&&!S.readOnly) setStatus(""); }
+    for(const d of snap.docs){ if(!dirty.has(d.id) && PM[d.id]){ const b=d.data()||{}; data[d.id]={days:unpackDays(b.days||{})}; } }
+    if(!snap.metadata.fromCache){ clearTimeout(slow); if(document.getElementById("status").classList.contains("err")&&!S.readOnly) setStatus(""); }
     S.loaded=true; render();
-  }, err=>{ clearTimeout(slow); S.loaded=true; render(); setStatus(err&&err.code==="permission-denied"?"Чтение запрещено правилами базы данных (раздел 4 в README).":"Связь с базой прервалась. Обновите страницу.",true); });
+  }, err=>{ clearTimeout(slow); S.loaded=true; render(); setStatus("Связь с расписанием прервалась. Обновите страницу.",true); });
 })();
+
+/* ---------- реквизит: общий список, добавляет любой ---------- */
+var PROPS, pcol; if(!Array.isArray(PROPS)) PROPS=[];
+function propsRow(sc){
+  const items=PROPS.filter(x=>x.scene===sc.id).sort((a,b)=>(a.at||0)-(b.at||0));
+  const edit=S.propEdit===sc.id, ro=S.readOnly||!pcol;
+  return `<div class="sc-props"><span class="sc-k">Реквизит</span>
+    <ul class="props">${items.map(x=>`<li class="prop${S.propDel===x.id?" del":""}"><i aria-hidden="true"></i><span>${esc(x.text)}</span>${ro?"":(S.propDel===x.id?`<button class="prop-do" data-act="propdel" data-id="${esc(x.id)}">Удалить</button><button class="prop-no" data-act="propdelno">Отмена</button>`:`<button class="prop-x" data-act="propdel" data-id="${esc(x.id)}" aria-label="Удалить «${esc(x.text)}»">×</button>`)}</li>`).join("")}${!items.length&&!edit?`<li class="prop tbd">пока пусто</li>`:""}</ul>
+    ${ro?"":(edit?`<form class="prop-add" data-scene="${sc.id}"><input id="propIn" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="Например: зонтик Шен Де" aria-label="Новый реквизит" value="${esc(S.propDraft||"")}"><button class="btn primary" type="submit">Добавить</button><button class="btn ghost" type="button" data-act="propclose">Готово</button></form>`
+      :`<button class="prop-plus" data-act="propopen" data-scene="${sc.id}">+ Добавить реквизит</button>`)}
+  </div>`;
+}
+
+function viewPropList(){
+  let h=`<h2 class="pl-h">Реквизит</h2>`;
+  const ro=S.readOnly||!pcol;
+  const groups=SCENES.map((sc,i)=>({sc,i,items:PROPS.filter(x=>x.scene===sc.id).sort((a,b)=>(a.at||0)-(b.at||0))})).filter(g=>g.items.length);
+  if(!groups.length) return h+`<p class="hint">Пока пусто. Реквизит добавляется во вкладке «Сцены».</p>`;
+  for(const g of groups){
+    h+=`<section class="pl-g"><h3><span>${String(g.i+1).padStart(2,"0")}</span>${esc(g.sc.title)}</h3><ul>${g.items.map(x=>`<li><label class="pl-i${x.have?" on":""}"><input type="checkbox" data-prop="${esc(x.id)}"${x.have?" checked":""}${ro?" disabled":""}><span>${esc(x.text)}</span></label></li>`).join("")}</ul></section>`;
+  }
+  return h;
+}
+async function toggleProp(id,have){
+  const x=PROPS.find(y=>y.id===id); if(!x||!pcol) return;
+  const old=x.have; x.have=have; render();
+  try{ await pcol.doc(id).set({scene:x.scene,text:x.text,at:x.at||0,have}); }
+  catch(e){ x.have=old; render(); setStatus("Не удалось сохранить отметку. Проверьте интернет.",true); }
+}
+async function addProp(scene,text){
+  text=text.trim().slice(0,80); if(!text||!pcol) return;
+  const id="x"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), at=Date.now();
+  PROPS=[...PROPS,{id,scene,text,at}]; S.propDraft="";
+  try{ await pcol.doc(id).set({scene,text,at}); setStatus("Реквизит добавлен. Его видят все."); }
+  catch(e){ PROPS=PROPS.filter(x=>x.id!==id); setStatus(e&&e.code==="permission-denied"?"Реквизит не сохранён: база не разрешает запись. Обновите правила Firestore (см. README).":"Не удалось сохранить реквизит. Проверьте интернет.",true); }
+  render();
+}
+async function delProp(id){
+  const old=PROPS; PROPS=PROPS.filter(x=>x.id!==id); S.propDel=null; render();
+  try{ await pcol.doc(id).delete(); }catch(e){ PROPS=old; render(); setStatus("Не удалось удалить реквизит.",true); }
+}
 
 /* ---------- репетиции ---------- */
 var REH, rcol; if(!Array.isArray(REH)) REH=[];
@@ -692,7 +874,7 @@ async function saveReh(){
   try{ await rcol.doc(c.id||("r"+Date.now().toString(36)+Math.random().toString(36).slice(2,6))).set(body); S.create=null; setStatus("Репетиция сохранена. Она уже видна во вкладке «График репетиций».",false); render(); }
   catch(e){ fail(e&&(e.code==="invalid_argument"||e.code==="permission-denied")?DENY_MSG:"Не удалось сохранить репетицию. Проверьте интернет и нажмите ещё раз."); }
 }
-const DENY_MSG="База не приняла репетицию: не обновлены правила Firebase. Владельцу сайта: вставьте новый текст из firestore.rules в Firestore → Rules и нажмите Publish.";
+const DENY_MSG="База не приняла репетицию: нет прав на запись. Попросите владельца дать вам права «Участник».";
 async function deleteReh(id){ try{ await rcol.doc(id).delete(); S.create=null; render(); }catch(e){ setStatus("Не удалось удалить репетицию.",true); } }
 const WD_FULL=["Воскресенье","Понедельник","Вторник","Среда","Четверг","Пятница","Суббота"];
 const plural=(n,a,b,c)=>{ const m10=n%10, m100=n%100; return m10===1&&m100!==11?a: m10>=2&&m10<=4&&(m100<12||m100>14)?b:c; };
@@ -796,13 +978,122 @@ function render(){
   document.querySelectorAll(".tabs a").forEach(a=>a.classList.toggle("on", a.dataset.tab===S.view));
   const app=document.getElementById("app");
   if(!S.loaded){ app.innerHTML=`<div class="empty">Загружаю расписание…</div>`; return; }
-  app.innerHTML = S.view==="me"?viewMe(): S.view==="plan"?viewPlan(): viewCal();
+  if(S.view==="scenes"&&!S.keepFocus&&document.activeElement&&document.activeElement.id==="propIn"){ S.pendingRender=true; return; }
+  const nowEl=document.getElementById("now"); if(nowEl){ try{ nowEl.innerHTML=viewNow(); }catch(e){ /* до полной загрузки скрипта */ } }
+  app.innerHTML = S.view==="me"?viewMe(): S.view==="scenes"?viewScenes(): S.view==="props"?viewPropList(): S.view==="plan"?viewPlan(): viewCal();
   if(S.view==="calendar"&&S.day&&S.day!==shownDay){ const ex=document.getElementById("dayexp"); ex&&ex.scrollIntoView({block:"nearest",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); ex&&ex.classList.add("anim"); }
   shownDay=S.view==="calendar"?S.day:null;
   renderSheet();
 }
 var shownDay=null;
 
+
+
+/* ---------- «Ближайшее» в шапке ---------- */
+const WD_IN=["в воскресенье","в понедельник","во вторник","в среду","в четверг","в пятницу","в субботу"];
+function dayDiff(iso){ const n=new Date(nowMs()), t=new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime(); return Math.round((isoToDate(iso).getTime()-t)/864e5); }
+function relLong(iso){ const dd=dayDiff(iso), d=DAYS[DI[iso]]; return dd===0?"сегодня": dd===1?"завтра": dd===2?"послезавтра": dd<7?WD_IN[d.wd]: `через ${dd} ${plural(dd,"день","дня","дней")}`; }
+function viewNow(){
+  const up=(Array.isArray(REH)?REH:[]).filter(r=>!isPast(r)).sort((a,b)=>a.date.localeCompare(b.date)||a.from-b.from);
+  const today=DAYS.filter(d=>dayDiff(d.iso)>=0);
+  let h="";
+  if(up.length){
+    const r=up[0], d=DAYS[DI[r.date]], ppl=(r.people||[]).filter(id=>PM[id]);
+    const busy=ppl.filter(id=>!freeFor(id,r.date,r.from,r.to));
+    const started=dayDiff(r.date)===0&&isoToDate(r.date,r.from).getTime()<=nowMs();
+    const mine=S.me&&ppl.includes(S.me);
+    h+=`<div class="now-main" data-act="openreh" data-id="${esc(r.id)}" role="button" tabindex="0" aria-label="Открыть ближайшую репетицию">
+      <div class="now-lbl"><span>${started?"Идёт сейчас":"Ближайшая репетиция"}</span><b>${started?"до "+fmt(r.to):relLong(r.date)}</b>${mine?`<em>вы участвуете</em>`:""}</div>
+      <div class="now-time">${fmt(r.from)}<span>–</span>${fmt(r.to)}</div>
+      <div class="now-when">${WD_FULL[d.wd]}, ${d.dn} ${MON_G[d.mo]} · ${esc(placeName(r))}</div>
+      <div class="now-ppl">${ppl.map(id=>{const bad=busy.includes(id);return `<span class="cr-tag${bad?" bad":""}${id===S.me?" me":""}">${bad?XICON:""}<b>${esc(shortName(PM[id]))}</b></span>`}).join("")}</div>
+      ${busy.length?`<div class="now-warn">${busy.length===1?"1 человек не отметил":`${busy.length} ${plural(busy.length,"человек","человека","человек")} не отметили`} это время</div>`:""}
+    </div>`;
+    if(up.length>1) h+=`<div class="now-next"><span class="now-k">Дальше</span>${up.slice(1,3).map(x=>{const dx=DAYS[DI[x.date]];return `<button class="now-row" data-act="openreh" data-id="${esc(x.id)}"><b>${WD[dx.wd]}, ${dx.dn} ${MON_G[dx.mo]}</b> ${fmt(x.from)}–${fmt(x.to)} · ${esc(placeName(x))}</button>`}).join("")}${up.length>3?`<a class="now-more" href="#plan">ещё ${up.length-3} в графике</a>`:""}</div>`;
+  } else {
+    h+=`<div class="now-main empty-now"><div class="now-lbl"><span>Ближайшая репетиция</span></div>
+      <div class="now-none">Пока не назначена</div>
+      <button class="btn primary" data-act="newreh">+ Новая репетиция</button></div>`;
+  }
+  // лучший день недели и личное напоминание
+  const wk=today.slice(0,7);
+  if(wk.length){
+    const cnt=d=>PEOPLE.filter(p=>stateOf(p.id,d.iso)==="yes").length;
+    const best=wk.reduce((a,b)=>cnt(b)>cnt(a)?b:a), bc=cnt(best);
+    if(bc) h+=`<a class="now-tip" href="#day-${best.iso}"><span class="now-k">Больше всего свободных на неделе</span><b>${WD[best.wd]}, ${best.dn} ${MON_G[best.mo]}</b> — могут ${bc} из ${PEOPLE.length}</a>`;
+  }
+  if(S.me){
+    const two=today.slice(0,14), miss=two.filter(d=>stateOf(S.me,d.iso)==="none").length;
+    if(miss) h+=`<a class="now-tip warn" href="#me"><span class="now-k">${esc(PM[S.me].name)}, не отмечено</span><b>${miss} ${plural(miss,"день","дня","дней")}</b> в ближайшие две недели →</a>`;
+  }
+  return h;
+}
+
+
+/* ---------- Сцены ---------- */
+// Состав: "pXX:Роль" — актёр в роли; "gods"/"family" — группа; "all" — все; "?Роль" — роль, у которой пока нет актёра в списке.
+const SCENES=[
+ {act:1,kind:"пролог",title:"Пролог",cast:["p07:Ван","gods","?Прохожие","p01:Шен Де","p17:Клиент"]},
+ {act:1,kind:"лавка",title:"Лавка 1 · Шен Де",cast:["p01:Шен Де","p10:Шин","family","?Безработный","p09:Лин То","p08:Ми Дзю"]},
+ {act:1,kind:"пластика",title:"Пластический переход Шен Де в Шой Да",cast:["p01:Шен Де → Шой Да"]},
+ {act:1,kind:"лавка",title:"Лавка 2 · Шой Да",cast:["family","p01:Шой Да","p09:Лин То","p17:Полицейский","p08:Ми Дзю","?Старушка"]},
+ {act:1,kind:"интермедия",title:"Интермедия 1",note:"Макдональдс",cast:[]},
+ {act:1,kind:"сцена",title:"Сцена в парке",cast:["p09:Проститутка","p12:Проститутка","p02:Ян Сун","p01:Шен Де","?Деревья","?Безработный","p07:Ван"]},
+ {act:1,kind:"интермедия",title:"Интермедия 2",note:"Доклад о Шен Де",cast:[]},
+ {act:1,kind:"сцена",title:"Сцена перед лавкой",cast:["p01:Шен Де","p07:Ван","p11:Продавец ковров","p12:Продавец ковров","p16:Шу Фу","p18:Невестка","p10:Шин","p14:Дед","p13:Внук","?Безработный"]},
+ {act:1,kind:"сцена",title:"«Он летит в Пекин»",note:"Все скатываются со стола",cast:["p03:Госпожа Сун","p01:Шен Де","p02:Ян Сун","all","p13:Внук"]},
+ {act:1,kind:"лавка",title:"Лавка 3 · Разборки Шой Да",cast:["p01:Шой Да / Шен Де","p02:Ян Сун","p08:Ми Дзю","p10:Шин","p16:Шу Фу","p17:Полицейский","p07:Ван"]},
+ {act:1,kind:"пластика",title:"Пластическая сцена по пятёркам",note:"Закадровое видео и монолог Шен Де на авансцене",cast:["p01:Шен Де","all"]},
+ {act:1,kind:"танец",title:"Аниме-танец перед свадьбой",cast:[]},
+ {act:1,kind:"сцена",title:"Свадьба",cast:["all","p02:Ян Сун","p01:Шен Де","p03:Госпожа Сун","p15:Официант"]},
+ {act:1,kind:"танец",title:"Сокровенный танец после свадьбы",cast:[]},
+ {act:2,kind:"интермедия",title:"Интермедия 3",note:"Шен Де сама должна себе помочь: текст и пластика",cast:["p07:Ван","gods","all","p01:Шен Де","?Шой Да — Полина"]},
+ {act:2,kind:"лавка",title:"Лавка 4 · Шен Де",cast:["p01:Шен Де","p10:Шин","p16:Шу Фу","p07:Ван","p20:Женщина","p19:Мужчина","p14:Дед","p13:Внук"]},
+ {act:2,kind:"лавка",title:"Лавка 4 · Шой Да",cast:["p18:Невестка","p10:Шин","?Безработный","p14:Дед","p13:Внук","p09:Лин То","p07:Ван","p01:Шой Да","p08:Ми Дзю"]},
+ {act:2,kind:"танец",title:"Стих Шой Да в телеге и танец пакетов",cast:["p01:Шой Да"]},
+ {act:2,kind:"сцена",title:"Фабрика",note:"Боги выходят на мешки",cast:["p02:Ян Сун","p03:Госпожа Ян","p01:Шой Да","p19:Мужчина","?Надсмотрщик","?Получающие зарплату","gods"]},
+ {act:2,kind:"лавка",title:"Лавка 5 · Кабинет",cast:["p01:Шой Да","?Старуха","p10:Шин","p02:Ян Сун","p07:Ван","p16:Шу Фу","p08:Ми Дзю","p17:Полицейский","?Толпа"]},
+ {act:2,kind:"интермедия",title:"Интермедия 4",note:"Истерика",cast:[]},
+ {act:2,kind:"сцена",title:"Суд",cast:["all"]}
+];
+SCENES.forEach((sc,i)=>{ if(!sc.id) sc.id="s"+String(i+1).padStart(2,"0"); });
+const GROUPS_BY=Object.fromEntries(GROUPS.map(g=>[g.id,g]));
+function sceneCast(sc){ // → {chips:[{id,role}|{text}], ids:Set, all:bool}
+  const chips=[], ids=new Set(); let all=false;
+  for(const t of sc.cast){
+    if(t==="all"){ all=true; continue; }
+    if(t[0]==="?"){ chips.push({text:t.slice(1)}); continue; }
+    if(GROUPS_BY[t]){ GROUPS_BY[t].ids.forEach(id=>{ if(!ids.has(id)) chips.push({id}); ids.add(id); }); continue; }
+    const [id,role]=t.split(":"); if(PM[id]){ if(!ids.has(id)) chips.push({id,role}); ids.add(id); }
+  }
+  if(all) PEOPLE.forEach(p=>ids.add(p.id));
+  return {chips,ids,all};
+}
+const KIND_CLS={"пролог":"k-pro","лавка":"k-shop","интермедия":"k-int","пластика":"k-pl","танец":"k-dance","сцена":"k-sc"};
+function viewScenes(){
+  const list=SCENES.map((sc,i)=>({sc,i,c:sceneCast(sc)}));
+  let h=`<div class="sc-head"><h2>Сцены <span class="muted">${SCENES.length}</span></h2>
+    <nav class="sc-acts" aria-label="Акты"><a href="#scenes" data-act="scact" data-a="1">Акт 1</a><a href="#scenes" data-act="scact" data-a="2">Акт 2</a></nav></div>`;
+  for(const act of [1,2]){
+    h+=`<section class="sc-act" id="act-${act}"><h3 class="sc-act-t"><span>${act===1?"Акт I":"Акт II"}</span><i>${list.filter(x=>x.sc.act===act).length} ${plural(list.filter(x=>x.sc.act===act).length,"сцена","сцены","сцен")}</i></h3><ol class="sc-list">`;
+    for(const {sc,i,c} of list.filter(x=>x.sc.act===act)){
+      const dim=false, who="";
+      const chip=x=>x.text?`<span class="sc-c tbd" title="Актёр не указан в списке">${esc(x.text)}</span>`
+        : x.group?`<span class="sc-c grp">${esc(x.group.name)} <small>${x.group.ids.length}</small></span>`
+        : `<span class="sc-c${x.id===who?" me":""}"><b>${esc(PM[x.id].name)}</b><small>${esc(x.role||PM[x.id].role)}</small></span>`;
+      h+=`<li class="sc${dim?" dim":""}">
+        <div class="sc-body">
+          <div class="sc-top"><span class="sc-no">${String(i+1).padStart(2,"0")}</span>${sc.kind.toLowerCase()!==sc.title.toLowerCase()?`<span class="sc-kind ${KIND_CLS[sc.kind]||""}">${sc.kind}</span>`:""}</div>
+          <h4 class="sc-t">${esc(sc.title)}</h4>
+          ${sc.note?`<p class="sc-note">${esc(sc.note)}</p>`:""}
+          ${c.chips.length||c.all?`<div class="sc-cast">${c.all?`<span class="sc-c all">Все · ${PEOPLE.length}</span>`:""}${c.chips.map(chip).join("")}</div>`:`<p class="sc-empty">Состав не указан</p>`}
+          ${propsRow(sc)}
+        </div></li>`;
+    }
+    h+=`</ol></section>`;
+  }
+  return h;
+}
 
 /* ---------- Мои часы ---------- */
 function viewMe(){
@@ -815,7 +1106,7 @@ function viewMe(){
   let h=`<div class="mebar"><div class="who"><span class="muted">Отмечаю за:</span> <b>${esc(p.name)}</b> <span class="muted">· ${esc(p.role)}</span></div>
     <span class="mono muted" style="font-size:.85rem">${filled} / ${DAYS.length} дней</span>
     <button class="btn" data-act="unpick">Сменить человека</button></div>`;
-  if(S.readOnly) h+=`<div class="notice">Сейчас сохранять изменения нельзя: база данных не принимает запись. Сообщите об этом тому, кто настраивал сайт.</div>`;
+  if(S.readOnly) h+=`<div class="notice">Сейчас доступен только просмотр. Чтобы отмечать время, владельцу страницы нужно выдать вам права «Участник».</div>`;
   h+=`<p class="hint">Нажмите «+ Время» и добавьте промежутки, когда можете прийти. Если день занят целиком — «Не могу», чтобы было понятно, что вы не забыли его отметить.</p>`;
   for(let w=0; w<7; w++){
     const wk=DAYS.slice(w*7,w*7+7), a=wk[0], b=wk[6];
@@ -845,9 +1136,9 @@ function dayRow(pid,d){
         <button class="btn" data-act="preset" data-d="${d.iso}" data-s="1080" data-e="1320">Вечер 18–22</button>
         <button class="btn" data-act="preset" data-d="${d.iso}" data-s="600" data-e="1320">Весь день 10–22</button></div>
       <div class="erow"><span class="lbl">Или точно:</span>
-        <label class="lbl" for="from-${d.iso}">с</label><select id="from-${d.iso}" data-act="from">${timeOpts(S.from,T0,T1-30)}</select>
-        <label class="lbl" for="to-${d.iso}">до</label><select id="to-${d.iso}" data-act="to">${timeOpts(S.to,T0+30,T1)}</select>
-        <button class="btn primary" data-act="add" data-d="${d.iso}">Добавить</button></div>
+        <label class="lbl" for="from-${d.iso}">с</label><select id="from-${d.iso}" data-act="from" data-d="${d.iso}">${timeOpts(S.from,T0,T1-30)}</select>
+        <label class="lbl" for="to-${d.iso}">до</label><select id="to-${d.iso}" data-act="to" data-d="${d.iso}">${timeOpts(S.to,T0+30,T1)}</select>
+        ${S.draft&&S.draft.iso===d.iso&&S.draft.pid===pid?`<span class="lbl" style="color:var(--jade)">✓ добавлено</span><button class="btn" data-act="more" data-d="${d.iso}">+ Ещё промежуток</button>`:""}</div>
       <div class="erow">
         ${undo?`<span class="lbl" style="color:var(--jade)">✓ Скопировано во все ${WD_ACC[d.wd]}</span><button class="btn" data-act="undo">Отменить</button>`:`<button class="btn" data-act="copy" data-d="${d.iso}"${st==="none"?" disabled title=\"Сначала отметьте этот день\"":""}>Так же во все ${WD_ACC[d.wd]}</button>`}
         ${st!=="none"?`<button class="btn ghost danger" data-act="clear" data-d="${d.iso}">Сбросить день</button>`:""}</div>
@@ -972,9 +1263,11 @@ function viewDay(){
 
 /* ---------- events ---------- */
 document.addEventListener("click",e=>{
+  if(S.propDel&&!e.target.closest(".prop.del")){ S.propDel=null; render(); if(!e.target.closest("[data-act]")) return; }
   const b=e.target.closest("[data-act]"); if(!b||b.tagName==="SELECT") return;
   const a=b.dataset.act, iso=b.dataset.d;
   if(a!=="copy"&&a!=="undo") S.undo=null;
+  S.draft=null;
   switch(a){
     case "pick": S.me=b.dataset.p; S.open=null; render(); window.scrollTo(0,0); break;
     case "unpick": S.me=null; S.open=null; render(); break;
@@ -982,6 +1275,7 @@ document.addEventListener("click",e=>{
     case "no": mutate(S.me,days=>{ if(days[iso]&&!days[iso].length) delete days[iso]; else days[iso]=[]; }); break;
     case "rm": mutate(S.me,days=>{ const v=(days[iso]||[]).slice(); v.splice(+b.dataset.i,1); days[iso]=v; if(!v.length) delete days[iso]; }); break;
     case "preset": mutate(S.me,days=>{ days[iso]=merge([...(days[iso]||[]),[+b.dataset.s,+b.dataset.e]]); }); break;
+    case "more": render(); break;
     case "add": if(S.to<=S.from){ setStatus("Конец промежутка должен быть позже начала.",true); return; }
       mutate(S.me,days=>{ days[iso]=merge([...(days[iso]||[]),[S.from,S.to]]); }); break;
     case "copy": {
@@ -997,6 +1291,12 @@ document.addEventListener("click",e=>{
       break; }
     case "clear": mutate(S.me,days=>{ delete days[iso]; }); break;
     case "need": { const id=b.dataset.p; S.need.has(id)?S.need.delete(id):S.need.add(id); ls.set("need",[...S.need].join(",")); render(); break; }
+    case "scneed": { const c=sceneCast(SCENES[+b.dataset.i]); S.need=new Set(c.ids); ls.set("need",[...S.need].join(",")); location.hash="calendar"; break; }
+    case "scact": { e.preventDefault(); const el=document.getElementById("act-"+b.dataset.a); el&&el.scrollIntoView({block:"start",behavior:"smooth"}); break; }
+    case "propopen": S.propEdit=b.dataset.scene; S.propDraft=""; S.propDel=null; render(); { const i=document.getElementById("propIn"); i&&i.focus(); } break;
+    case "propdelno": S.propDel=null; render(); break;
+    case "propclose": S.propEdit=null; S.propDraft=""; render(); break;
+    case "propdel": { const id=b.dataset.id; if(S.propDel===id) delProp(id); else { S.propDel=id; render(); } break; }
     case "needclear": S.need.clear(); ls.set("need",""); render(); break;
     case "group": { const g=GROUPS.find(x=>x.id===b.dataset.g); if(!g) break;
       const all=g.ids.every(id=>S.need.has(id)); g.ids.forEach(id=>all?S.need.delete(id):S.need.add(id));
@@ -1026,19 +1326,36 @@ document.addEventListener("click",e=>{
   }
 });
 document.addEventListener("input",e=>{ if(e.target.id==="crPlaceText"&&S.create) S.create.placeText=e.target.value; });
+document.addEventListener("submit",e=>{
+  const f=e.target.closest(".prop-add"); if(!f) return; e.preventDefault();
+  const i=f.querySelector("input"); const v=i.value; S.keepFocus=true; addProp(f.dataset.scene,v).then(()=>{ const n=document.getElementById("propIn"); if(n){ n.value=""; n.focus(); } S.keepFocus=false; });
+});
+document.addEventListener("input",e=>{ if(e.target.id==="propIn") S.propDraft=e.target.value; });
+document.addEventListener("focusout",e=>{ if(e.target.id==="propIn"&&S.pendingRender){ setTimeout(()=>{ if(document.activeElement&&document.activeElement.id==="propIn") return; S.pendingRender=false; render(); },0); } });
 document.addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target.id==="crPlaceText"){ e.preventDefault(); saveReh(); } });
 document.addEventListener("change",e=>{
   const t=e.target;
-  if(t.dataset.cr&&S.create){ const c=S.create; if(t.dataset.cr==="date"){ c.date=t.value; c.err=""; } else if(t.dataset.cr==="place"){ c.place=t.value; c.err=""; render(); if(c.place==="other"){ const i=document.getElementById("crPlaceText"); i&&i.focus(); } return; } else { c[t.dataset.cr]=+t.value; if(t.dataset.cr==="from"&&c.to<=c.from) c.to=Math.min(T1,c.from+120); } render(); return; } if(t.dataset.act==="from"){S.from=+t.value; if(S.to<=S.from) S.to=Math.min(T1,S.from+120); render();}
-  else if(t.dataset.act==="to"){S.to=+t.value;}
+  if(t.dataset.prop){ toggleProp(t.dataset.prop,t.checked); return; }
+  if(t.id==="scWho"){ S.scWho=t.value; ls.set("scWho",t.value); render(); return; }
+  if(t.dataset.cr&&S.create){ const c=S.create; if(t.dataset.cr==="date"){ c.date=t.value; c.err=""; } else if(t.dataset.cr==="place"){ c.place=t.value; c.err=""; render(); if(c.place==="other"){ const i=document.getElementById("crPlaceText"); i&&i.focus(); } return; } else { c[t.dataset.cr]=+t.value; if(t.dataset.cr==="from"&&c.to<=c.from) c.to=Math.min(T1,c.from+120); } render(); return; } if(t.dataset.act==="from"){S.from=+t.value; if(S.to<=S.from) S.to=Math.min(T1,S.from+120); applyRange(t.dataset.d);}
+  else if(t.dataset.act==="to"){S.to=+t.value; if(S.to<=S.from) S.from=Math.max(T0,S.to-120); applyRange(t.dataset.d);}
 });
+/* Выбранный в списках промежуток сразу попадает в день; пока редактор открыт, повторный выбор меняет этот же промежуток. */
+function applyRange(iso){
+  if(!iso||!S.me||S.to<=S.from) return;
+  if(!S.draft||S.draft.iso!==iso||S.draft.pid!==S.me) S.draft={pid:S.me, iso, base:(daysOf(S.me)[iso]||[]).map(r=>r.slice())};
+  const base=S.draft.base;
+  mutate(S.me,days=>{ days[iso]=merge([...base,[S.from,S.to]]); });
+}
 function route(){
   const h=location.hash.slice(1), prev=S.view;
   if(h.startsWith("day-")&&DI[h.slice(4)]!==undefined){ if(S.day!==h.slice(4)) S.slot=null; S.view="calendar"; S.day=h.slice(4); }
-  else { S.day=null; S.view= h==="calendar"?"calendar": h==="plan"?"plan":"me"; }
+  else { S.day=null; S.view= h==="calendar"?"calendar": h==="scenes"?"scenes": h==="props"?"props":"me"; }
   render(); if(S.view!==prev) window.scrollTo(0,0);
 }
 document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&S.propDel){ S.propDel=null; render(); return; }
+  if(e.key==="Escape"&&S.propEdit){ S.propEdit=null; S.propDraft=""; render(); return; }
   if(e.key==="Escape"){ if(S.create&&S.create.pick==="people"){ S.create.pick=null; render(); return; } if(S.create){ S.create=null; render(); } else if(S.day&&S.view==="calendar") location.hash="calendar"; return; }
   if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches('[role="link"],[role="button"]')&&e.target.dataset.act){ e.preventDefault(); e.target.click(); }
 });
@@ -1077,7 +1394,47 @@ route();
     "Боги наблюдают. И, кажется, довольны.",
     "Премьера ближе, чем кажется. Это хорошая новость.",
     "Сегодня режиссёр скажет «стоп» на один раз меньше.",
-    "Ваш лучший дубль случится, когда вы перестанете стараться."
+    "Ваш лучший дубль случится, когда вы перестанете стараться.",
+    "Шэн Дэ отдала бы вам последний рис. Отдайте ей хотя бы реплику вовремя.",
+    "Шуи Та строг, но справедлив: кто не выучил текст, тот работает на табачной фабрике.",
+    "Ван снова продаёт воду с двойным дном. Проверьте свою бутылку перед прогоном.",
+    "Три бога ищут доброго человека. Сегодня они присмотрятся к вам.",
+    "Ян Сун мечтает о небе. Вам хватит и того, чтобы попасть в свет.",
+    "Восемь человек семьи уже заняли табачную лавку. Займите и вы своё место на сцене пораньше.",
+    "Госпожа Ми Цзю требует плату за полгода вперёд. Режиссёр — внимания на весь акт.",
+    "Цирюльник Шу Фу готов выписать чек. Не продавайтесь дешевле аплодисментов.",
+    "Ваша маска сегодня сидит идеально. Главное — вовремя её снять.",
+    "Дождь в Сычуани — к удачной сцене. Дождь в Тбилиси — к полному залу.",
+    "Тысяча серебряных долларов богов не стоит одной точной паузы.",
+    "Двоюродный брат придёт, когда станет совсем трудно. Партнёр — ещё раньше.",
+    "Сегодня вы добрее, чем ваш персонаж. Не показывайте это зрителю раньше времени.",
+    "Ван спит в водосточной трубе и видит вещие сны. Выспитесь лучше перед прогоном.",
+    "На свадьбе ждут брата, который не придёт. На репетиции ждут вас — приходите.",
+    "Бонза советует: меньше суеты, больше дыхания.",
+    "Столяр Лин То всё ещё ждёт денег за полки. Вы — свою лучшую сцену. Дождётесь оба.",
+    "Продавцы ковров дали в долг двести долларов. Отдайте долг тексту к пятнице.",
+    "Плохой конец заранее отброшен. Хороший начинается с вовремя отмеченных часов.",
+    "Добрым быть трудно, а с текстом в руках — ещё труднее. Отпустите листок.",
+    "Табак не продаётся сам. Сцена тоже не играется сама.",
+    "Боги улетают на розовом облаке. Вы уходите со сцены только по мизансцене.",
+    "Полицейский одобрил бы ваш выход: чётко, вовремя, без лишних слов.",
+    "Сегодня ваш персонаж скажет правду. Постарайтесь не засмеяться.",
+    "Чашка воды для Шэн Дэ стоит медяк. Глоток воды за кулисами — бесценен.",
+    "Шуи Та вернулся. Значит, пора собраться.",
+    "Чем выше вы держите зонтик, тем лучше видно ваше лицо.",
+    "Кто играет брата, тот пусть не забывает, что он — сестра.",
+    "Боги не вмешиваются. Режиссёр — вмешается.",
+    "Сегодня Ян Сун наконец-то взлетит. А вы наконец выучите второй акт.",
+    "Госпожа Ян гордится сыном. Гордитесь и вы своей сценой.",
+    "Рис кончился, вдохновение — нет.",
+    "Ваш монолог сегодня прозвучит так, что боги вернутся с облака.",
+    "Не отдавайте лавку первому встречному. И реплику — тоже.",
+    "Лучшая импровизация — хорошо выученный текст.",
+    "Кто помнит, где стоит, тот не ищет, куда идти.",
+    "Сычуань большая, а сцена маленькая. Не толкайтесь.",
+    "Хороший человек всегда приходит на репетицию с карандашом.",
+    "Шэн Дэ просит: «Помогите мне». Партнёр просит того же — услышьте.",
+    "Песня о дыме прозвучит сегодня особенно чисто."
   ];
   const DAYN=["понедельник","вторник","среда","четверг","пятница","суббота","воскресенье"];
   const btn=document.getElementById("ckBtn"), L=document.getElementById("ckL"), R=document.getElementById("ckR");
@@ -1183,6 +1540,35 @@ route();
   new MutationObserver(paint).observe(root,{attributes:true,attributeFilter:["data-theme"]});
   paint();
 })();
+
+/* ---------- шторка: закрыть свайпом вниз ---------- */
+(function(){
+  let st=null;
+  const host=document.getElementById("sheet");
+  host.addEventListener("touchstart",e=>{
+    const panel=e.target.closest(".sheet-panel"); if(!panel||e.touches.length>1) return;
+    const onTop=e.target.closest(".sheet-grip,.cr-head");
+    if(!onTop && panel.scrollTop>0) return;
+    if(e.target.closest("select,input,textarea,.cr-pbox,.cr-days")) return;
+    st={panel,y:e.touches[0].clientY,x:e.touches[0].clientX,t:Date.now(),dy:0,lock:null};
+  },{passive:true});
+  host.addEventListener("touchmove",e=>{
+    if(!st) return; const t=e.touches[0], dy=t.clientY-st.y, dx=t.clientX-st.x;
+    if(st.lock===null){ if(Math.abs(dy)<6&&Math.abs(dx)<6) return; st.lock=(dy>0&&Math.abs(dy)>Math.abs(dx)); if(!st.lock){ st=null; return; } st.panel.classList.add("drag"); st.panel.classList.remove("snap"); }
+    if(st.panel.scrollTop>0){ st=null; return; }
+    st.dy=Math.max(0,dy); st.panel.style.transform=`translateY(${st.dy}px)`;
+    if(e.cancelable) e.preventDefault();
+  },{passive:false});
+  const end=()=>{
+    if(!st) return; const {panel,dy,t}=st; st=null; panel.classList.remove("drag");
+    const v=dy/Math.max(1,Date.now()-t);
+    if(dy>Math.min(140,panel.offsetHeight*.3)||(v>.6&&dy>30)){
+      panel.classList.add("snap"); panel.style.transform=`translateY(${panel.offsetHeight}px)`;
+      setTimeout(()=>{ S.create=null; render(); },200);
+    } else { panel.classList.add("snap"); panel.style.transform=""; setTimeout(()=>panel.classList.remove("snap"),240); }
+  };
+  host.addEventListener("touchend",end); host.addEventListener("touchcancel",end);
+})();
 </script>
-</body>
-</html>
+
+</body></html>
