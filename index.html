@@ -669,6 +669,10 @@ h2{font-family:var(--f-display);font-weight:600;text-transform:uppercase;letter-
 .sc-tog small{font-family:var(--f-mono);font-size:.8rem;color:var(--jade)}
 .sc-tog i{font-style:normal;color:var(--muted);font-size:.8rem}
 .sc-tog:hover span{color:var(--ink)}
+.pl-g .prop-plus{margin-top:4px;padding:6px 2px}
+.pl-g.pl-none h3{color:var(--muted)}
+.pl-g.pl-none{margin-bottom:10px}
+.pl-form{margin-top:8px}
 </style>
 
 <div class="rail l" aria-hidden="true"><span>排练 · 2026</span><span>Добрый человек из Сычуани</span><span>01 / 02</span></div>
@@ -872,14 +876,16 @@ function propsRow(sc){
 
 function viewPropList(){
   const ro=S.readOnly||!pcol;
-  const cur=S.plScene||SCENES[0].id;
   let h=`<h2 class="pl-h">Реквизит</h2>`;
-  if(!ro) h+=`<form class="prop-add pl-add" data-pick="1"><select id="plScene" aria-label="Сцена">${SCENES.map((sc,i)=>`<option value="${sc.id}"${sc.id===cur?" selected":""}>${String(i+1).padStart(2,"0")} · ${esc(sc.title)}</option>`).join("")}</select><input id="plIn" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="Новый реквизит" aria-label="Новый реквизит" value="${esc(S.plDraft||"")}"><button class="btn primary" type="submit">Добавить</button></form>`;
-  const groups=SCENES.map((sc,i)=>({sc,i,items:PROPS.filter(x=>x.scene===sc.id).sort((a,b)=>(a.at||0)-(b.at||0))})).filter(g=>g.items.length);
-  if(!groups.length) return h+`<p class="hint">Пока пусто.</p>`;
-  for(const g of groups){
-    h+=`<section class="pl-g"><h3><span>${String(g.i+1).padStart(2,"0")}</span>${esc(g.sc.title)}</h3><ul>${g.items.map(x=>`<li><label class="pl-i${x.have?" on":""}"><input type="checkbox" data-prop="${esc(x.id)}"${x.have?" checked":""}${ro?" disabled":""}><span>${esc(x.text)}</span></label></li>`).join("")}</ul></section>`;
-  }
+  SCENES.forEach((sc,i)=>{
+    const items=PROPS.filter(x=>x.scene===sc.id).sort((a,b)=>(a.at||0)-(b.at||0)), edit=S.propEdit===sc.id;
+    if(ro&&!items.length) return;
+    h+=`<section class="pl-g${items.length?"":" pl-none"}"><h3><span>${String(i+1).padStart(2,"0")}</span>${esc(sc.title)}</h3>
+      ${items.length?`<ul>${items.map(x=>`<li><label class="pl-i"><input type="checkbox" data-prop="${esc(x.id)}"${x.have?" checked":""}${ro?" disabled":""}><span>${esc(x.text)}</span></label></li>`).join("")}</ul>`:""}
+      ${ro?"":(edit?`<form class="prop-add pl-form" data-scene="${sc.id}"><input id="propIn" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="Новый реквизит" aria-label="Новый реквизит для сцены ${esc(sc.title)}" value="${esc(S.propDraft||"")}"><button class="btn primary" type="submit">Добавить</button><button class="btn ghost" type="button" data-act="propclose">Готово</button></form>`
+        :`<button class="prop-plus" data-act="propopen" data-scene="${sc.id}">+ Добавить реквизит</button>`)}
+    </section>`;
+  });
   return h;
 }
 async function toggleProp(id,have){
