@@ -611,7 +611,6 @@ h2{font-family:var(--f-display);font-weight:600;text-transform:uppercase;letter-
 .prop.tbd{border:0;background:transparent;color:var(--muted);padding:0;font-size:12px;font-style:italic}
 .sc-go{align-self:flex-start;border:0;background:transparent;padding:4px 0;font:inherit;font-size:.9rem;color:var(--jade);cursor:pointer}
 .sc-go:hover{text-decoration:underline}
-@media (min-width:1000px){ .sc-list{display:grid;grid-template-columns:1fr 1fr;align-items:start} }
 
 @media (max-width:760px){
   .sc{padding:12px 14px}
@@ -646,6 +645,30 @@ h2{font-family:var(--f-display);font-weight:600;text-transform:uppercase;letter-
 .prop.del .prop-do,.prop.del .prop-no{border:0;border-radius:4px;font:inherit;font-size:12px;font-weight:600;padding:4px 8px;cursor:pointer;min-height:26px}
 .prop.del .prop-do{background:#fff;color:var(--seal)}
 .prop.del .prop-no{background:transparent;color:#fff;text-decoration:underline}
+.pl-add{margin:0 0 20px;padding:12px;border:1px solid var(--ink);border-radius:12px;background:var(--card)}
+.pl-add select{flex:1 1 100%;font:inherit;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);min-width:0}
+@media (min-width:761px){ .pl-add select{flex:0 1 340px} }
+.pl-g,.pl-add{max-width:760px}
+
+/* заметки и сворачиваемый состав */
+.sc-notes{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding-top:8px;border-top:1px dashed var(--line)}
+.notes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;width:100%}
+.note{display:flex;align-items:flex-start;gap:8px;padding:6px 0 6px 12px;border-left:3px solid var(--jade)}
+.note p{margin:0;flex:1;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.45}
+.note-x{border:0;background:transparent;color:var(--muted);font:inherit;font-size:16px;line-height:1;padding:2px 4px;cursor:pointer;min-width:28px;min-height:28px}
+.note-x:hover{color:var(--seal)}
+.note.del{border-left-color:var(--seal);background:color-mix(in srgb,var(--seal) 8%,transparent);border-radius:0 6px 6px 0}
+.note-ask{display:flex;gap:4px;flex:none}
+.note-do,.note-no{border:0;border-radius:4px;font:inherit;font-size:12px;font-weight:600;padding:5px 9px;cursor:pointer}
+.note-do{background:var(--seal);color:#fff}.note-no{background:transparent;color:var(--ink);text-decoration:underline}
+.note-add{display:flex;flex-direction:column;gap:6px;width:100%}
+.note-add textarea{font:inherit;font-size:16px;line-height:1.4;padding:8px 12px;border:1px solid var(--ink);border-radius:8px;background:var(--paper);color:var(--ink);resize:vertical;min-height:72px}
+.note-btns{display:flex;gap:6px}
+.sc-tog{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;border:0;background:transparent;padding:8px 0 0;font:inherit;cursor:pointer;color:var(--ink);border-top:1px dashed var(--line);width:100%}
+.sc-tog span{font-family:var(--f-mono);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.sc-tog small{font-family:var(--f-mono);font-size:.8rem;color:var(--jade)}
+.sc-tog i{font-style:normal;color:var(--muted);font-size:.8rem}
+.sc-tog:hover span{color:var(--ink)}
 </style>
 
 <div class="rail l" aria-hidden="true"><span>排练 · 2026</span><span>Добрый человек из Сычуани</span><span>01 / 02</span></div>
@@ -794,6 +817,8 @@ async function flush(pid){
   col=db.collection("avail");
   rcol=db.collection("rehearsals");
   pcol=db.collection("props");
+  ncol=db.collection("notes");
+  ncol.onSnapshot(snap=>{ NOTES=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>typeof x.text==="string"); render(); }, ()=>{});
   pcol.onSnapshot(snap=>{ PROPS=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>typeof x.text==="string"); render();
     if(!snap.metadata.fromCache&&!snap.docs.length&&!window.__seeded){ window.__seeded=true;
       [["s09","Камера (у Внука)"],["s09","Стол"],["s11","Закадровое видео"],["s16","Пластиковый ребёнок (у Вана)"],["s18","Телега"],["s18","Пакеты"],["s19","Мешки"]]
@@ -808,6 +833,31 @@ async function flush(pid){
   }, err=>{ clearTimeout(slow); S.loaded=true; render(); setStatus("Связь с расписанием прервалась. Обновите страницу.",true); });
 })();
 
+/* ---------- заметки к сцене: общий текст, добавляет любой ---------- */
+var NOTES, ncol; if(!Array.isArray(NOTES)) NOTES=[];
+function notesRow(sc){
+  const items=NOTES.filter(x=>x.scene===sc.id).sort((a,b)=>(a.at||0)-(b.at||0));
+  const edit=S.noteEdit===sc.id, ro=S.readOnly||!ncol;
+  if(!items.length&&!edit&&ro) return "";
+  return `<div class="sc-notes"><span class="sc-k">Заметки</span>
+    ${items.length?`<ul class="notes">${items.map(x=>`<li class="note${S.noteDel===x.id?" del":""}"><p>${esc(x.text)}</p>${ro?"":(S.noteDel===x.id?`<span class="note-ask"><button class="note-do" data-act="notedel" data-id="${esc(x.id)}">Удалить</button><button class="note-no" data-act="notedelno">Отмена</button></span>`:`<button class="note-x" data-act="notedel" data-id="${esc(x.id)}" aria-label="Удалить заметку">×</button>`)}</li>`).join("")}</ul>`:""}
+    ${ro?"":(edit?`<form class="note-add" data-scene="${sc.id}"><textarea id="noteIn" rows="3" maxlength="500" placeholder="Например: боги выходят на словах Шен Де «…»" aria-label="Новая заметка">${esc(S.noteDraft||"")}</textarea><div class="note-btns"><button class="btn primary" type="submit">Добавить</button><button class="btn ghost" type="button" data-act="noteclose">Готово</button></div></form>`
+      :`<button class="prop-plus" data-act="noteopen" data-scene="${sc.id}">+ Добавить заметку</button>`)}
+  </div>`;
+}
+async function addNote(scene,text){
+  text=text.trim().slice(0,500); if(!text||!ncol) return;
+  const id="n"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), at=Date.now();
+  NOTES=[...NOTES,{id,scene,text,at}]; S.noteDraft="";
+  try{ await ncol.doc(id).set({scene,text,at}); setStatus("Заметка добавлена. Её видят все."); }
+  catch(e){ NOTES=NOTES.filter(x=>x.id!==id); setStatus(e&&e.code==="permission-denied"?"Заметка не сохранена: в Firebase не опубликованы новые правила базы (firestore.rules).":"Не удалось сохранить заметку. Проверьте интернет.",true); }
+  render();
+}
+async function delNote(id){
+  const old=NOTES; NOTES=NOTES.filter(x=>x.id!==id); S.noteDel=null; render();
+  try{ await ncol.doc(id).delete(); }catch(e){ NOTES=old; render(); setStatus("Не удалось удалить заметку.",true); }
+}
+
 /* ---------- реквизит: общий список, добавляет любой ---------- */
 var PROPS, pcol; if(!Array.isArray(PROPS)) PROPS=[];
 function propsRow(sc){
@@ -821,10 +871,12 @@ function propsRow(sc){
 }
 
 function viewPropList(){
-  let h=`<h2 class="pl-h">Реквизит</h2>`;
   const ro=S.readOnly||!pcol;
+  const cur=S.plScene||SCENES[0].id;
+  let h=`<h2 class="pl-h">Реквизит</h2>`;
+  if(!ro) h+=`<form class="prop-add pl-add" data-pick="1"><select id="plScene" aria-label="Сцена">${SCENES.map((sc,i)=>`<option value="${sc.id}"${sc.id===cur?" selected":""}>${String(i+1).padStart(2,"0")} · ${esc(sc.title)}</option>`).join("")}</select><input id="plIn" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="Новый реквизит" aria-label="Новый реквизит" value="${esc(S.plDraft||"")}"><button class="btn primary" type="submit">Добавить</button></form>`;
   const groups=SCENES.map((sc,i)=>({sc,i,items:PROPS.filter(x=>x.scene===sc.id).sort((a,b)=>(a.at||0)-(b.at||0))})).filter(g=>g.items.length);
-  if(!groups.length) return h+`<p class="hint">Пока пусто. Реквизит добавляется во вкладке «Сцены».</p>`;
+  if(!groups.length) return h+`<p class="hint">Пока пусто.</p>`;
   for(const g of groups){
     h+=`<section class="pl-g"><h3><span>${String(g.i+1).padStart(2,"0")}</span>${esc(g.sc.title)}</h3><ul>${g.items.map(x=>`<li><label class="pl-i${x.have?" on":""}"><input type="checkbox" data-prop="${esc(x.id)}"${x.have?" checked":""}${ro?" disabled":""}><span>${esc(x.text)}</span></label></li>`).join("")}</ul></section>`;
   }
@@ -978,8 +1030,9 @@ function render(){
   document.querySelectorAll(".tabs a").forEach(a=>a.classList.toggle("on", a.dataset.tab===S.view));
   const app=document.getElementById("app");
   if(!S.loaded){ app.innerHTML=`<div class="empty">Загружаю расписание…</div>`; return; }
-  if(S.view==="scenes"&&!S.keepFocus&&document.activeElement&&document.activeElement.id==="propIn"){ S.pendingRender=true; return; }
+  if((S.view==="scenes"||S.view==="props")&&S.view===S.shownView&&!S.keepFocus&&document.activeElement&&["propIn","plIn","noteIn"].includes(document.activeElement.id)){ S.pendingRender=true; return; }
   const nowEl=document.getElementById("now"); if(nowEl){ try{ nowEl.innerHTML=viewNow(); }catch(e){ /* до полной загрузки скрипта */ } }
+  S.shownView=S.view;
   app.innerHTML = S.view==="me"?viewMe(): S.view==="scenes"?viewScenes(): S.view==="props"?viewPropList(): S.view==="plan"?viewPlan(): viewCal();
   if(S.view==="calendar"&&S.day&&S.day!==shownDay){ const ex=document.getElementById("dayexp"); ex&&ex.scrollIntoView({block:"nearest",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); ex&&ex.classList.add("anim"); }
   shownDay=S.view==="calendar"?S.day:null;
@@ -1086,8 +1139,10 @@ function viewScenes(){
           <div class="sc-top"><span class="sc-no">${String(i+1).padStart(2,"0")}</span>${sc.kind.toLowerCase()!==sc.title.toLowerCase()?`<span class="sc-kind ${KIND_CLS[sc.kind]||""}">${sc.kind}</span>`:""}</div>
           <h4 class="sc-t">${esc(sc.title)}</h4>
           ${sc.note?`<p class="sc-note">${esc(sc.note)}</p>`:""}
-          ${c.chips.length||c.all?`<div class="sc-cast">${c.all?`<span class="sc-c all">Все · ${PEOPLE.length}</span>`:""}${c.chips.map(chip).join("")}</div>`:`<p class="sc-empty">Состав не указан</p>`}
+          ${notesRow(sc)}
           ${propsRow(sc)}
+          ${c.chips.length||c.all?(()=>{ const open=S.castOpen&&S.castOpen.has(sc.id), n=c.all?PEOPLE.length:c.chips.length;
+            return `<button class="sc-tog" data-act="casttog" data-scene="${sc.id}" aria-expanded="${!!open}"><span>Состав</span> <small>${c.all?"все":n}</small><i aria-hidden="true">${open?"▴":"▾"}</i></button>${open?`<div class="sc-cast">${c.all?`<span class="sc-c all">Все · ${PEOPLE.length}</span>`:""}${c.chips.map(chip).join("")}</div>`:""}`; })():`<p class="sc-empty">Состав не указан</p>`}
         </div></li>`;
     }
     h+=`</ol></section>`;
@@ -1264,6 +1319,7 @@ function viewDay(){
 /* ---------- events ---------- */
 document.addEventListener("click",e=>{
   if(S.propDel&&!e.target.closest(".prop.del")){ S.propDel=null; render(); if(!e.target.closest("[data-act]")) return; }
+  if(S.noteDel&&!e.target.closest(".note.del")){ S.noteDel=null; render(); if(!e.target.closest("[data-act]")) return; }
   const b=e.target.closest("[data-act]"); if(!b||b.tagName==="SELECT") return;
   const a=b.dataset.act, iso=b.dataset.d;
   if(a!=="copy"&&a!=="undo") S.undo=null;
@@ -1295,6 +1351,11 @@ document.addEventListener("click",e=>{
     case "scact": { e.preventDefault(); const el=document.getElementById("act-"+b.dataset.a); el&&el.scrollIntoView({block:"start",behavior:"smooth"}); break; }
     case "propopen": S.propEdit=b.dataset.scene; S.propDraft=""; S.propDel=null; render(); { const i=document.getElementById("propIn"); i&&i.focus(); } break;
     case "propdelno": S.propDel=null; render(); break;
+    case "casttog": { S.castOpen=S.castOpen||new Set(); const id=b.dataset.scene; S.castOpen.has(id)?S.castOpen.delete(id):S.castOpen.add(id); render(); break; }
+    case "noteopen": S.noteEdit=b.dataset.scene; S.noteDraft=""; S.noteDel=null; render(); { const i=document.getElementById("noteIn"); i&&i.focus(); } break;
+    case "noteclose": S.noteEdit=null; S.noteDraft=""; render(); break;
+    case "notedel": { const id=b.dataset.id; if(S.noteDel===id) delNote(id); else { S.noteDel=id; render(); } break; }
+    case "notedelno": S.noteDel=null; render(); break;
     case "propclose": S.propEdit=null; S.propDraft=""; render(); break;
     case "propdel": { const id=b.dataset.id; if(S.propDel===id) delProp(id); else { S.propDel=id; render(); } break; }
     case "needclear": S.need.clear(); ls.set("need",""); render(); break;
@@ -1327,15 +1388,20 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("input",e=>{ if(e.target.id==="crPlaceText"&&S.create) S.create.placeText=e.target.value; });
 document.addEventListener("submit",e=>{
+  const nf=e.target.closest(".note-add");
+  if(nf){ e.preventDefault(); const t=nf.querySelector("textarea"); S.keepFocus=true; addNote(nf.dataset.scene,t.value).then(()=>{ const n=document.getElementById("noteIn"); if(n){ n.value=""; n.focus(); } S.keepFocus=false; }); return; }
   const f=e.target.closest(".prop-add"); if(!f) return; e.preventDefault();
-  const i=f.querySelector("input"); const v=i.value; S.keepFocus=true; addProp(f.dataset.scene,v).then(()=>{ const n=document.getElementById("propIn"); if(n){ n.value=""; n.focus(); } S.keepFocus=false; });
+  const i=f.querySelector("input"), sel=f.querySelector("select"), v=i.value, iid=i.id;
+  const scene=sel?sel.value:f.dataset.scene; if(sel){ S.plScene=scene; S.plDraft=""; }
+  S.keepFocus=true; addProp(scene,v).then(()=>{ const n=document.getElementById(iid); if(n){ n.value=""; n.focus(); } S.keepFocus=false; });
 });
-document.addEventListener("input",e=>{ if(e.target.id==="propIn") S.propDraft=e.target.value; });
-document.addEventListener("focusout",e=>{ if(e.target.id==="propIn"&&S.pendingRender){ setTimeout(()=>{ if(document.activeElement&&document.activeElement.id==="propIn") return; S.pendingRender=false; render(); },0); } });
+document.addEventListener("input",e=>{ if(e.target.id==="propIn") S.propDraft=e.target.value; if(e.target.id==="plIn") S.plDraft=e.target.value; if(e.target.id==="noteIn") S.noteDraft=e.target.value; });
+document.addEventListener("focusout",e=>{ if(["propIn","plIn","noteIn"].includes(e.target.id)&&S.pendingRender){ setTimeout(()=>{ if(document.activeElement&&["propIn","plIn","noteIn"].includes(document.activeElement.id)) return; S.pendingRender=false; render(); },0); } });
 document.addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target.id==="crPlaceText"){ e.preventDefault(); saveReh(); } });
 document.addEventListener("change",e=>{
   const t=e.target;
   if(t.dataset.prop){ toggleProp(t.dataset.prop,t.checked); return; }
+  if(t.id==="plScene"){ S.plScene=t.value; return; }
   if(t.id==="scWho"){ S.scWho=t.value; ls.set("scWho",t.value); render(); return; }
   if(t.dataset.cr&&S.create){ const c=S.create; if(t.dataset.cr==="date"){ c.date=t.value; c.err=""; } else if(t.dataset.cr==="place"){ c.place=t.value; c.err=""; render(); if(c.place==="other"){ const i=document.getElementById("crPlaceText"); i&&i.focus(); } return; } else { c[t.dataset.cr]=+t.value; if(t.dataset.cr==="from"&&c.to<=c.from) c.to=Math.min(T1,c.from+120); } render(); return; } if(t.dataset.act==="from"){S.from=+t.value; if(S.to<=S.from) S.to=Math.min(T1,S.from+120); applyRange(t.dataset.d);}
   else if(t.dataset.act==="to"){S.to=+t.value; if(S.to<=S.from) S.from=Math.max(T0,S.to-120); applyRange(t.dataset.d);}
@@ -1354,6 +1420,9 @@ function route(){
   render(); if(S.view!==prev) window.scrollTo(0,0);
 }
 document.addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)&&e.target.id==="noteIn"){ e.preventDefault(); e.target.form&&e.target.form.requestSubmit(); return; }
+  if(e.key==="Escape"&&S.noteDel){ S.noteDel=null; render(); return; }
+  if(e.key==="Escape"&&S.noteEdit){ S.noteEdit=null; S.noteDraft=""; render(); return; }
   if(e.key==="Escape"&&S.propDel){ S.propDel=null; render(); return; }
   if(e.key==="Escape"&&S.propEdit){ S.propEdit=null; S.propDraft=""; render(); return; }
   if(e.key==="Escape"){ if(S.create&&S.create.pick==="people"){ S.create.pick=null; render(); return; } if(S.create){ S.create=null; render(); } else if(S.day&&S.view==="calendar") location.hash="calendar"; return; }
