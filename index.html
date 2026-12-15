@@ -729,6 +729,7 @@ h2{font-family:var(--f-display);font-weight:600;text-transform:uppercase;letter-
   #printSheet.ps-only .ps-act+.ps-act{margin-top:5mm}
   #printSheet.ps-only .ps-top{margin-bottom:3mm}
 }
+.pdf-open{align-self:center;font-size:.9rem;color:var(--jade)}
 </style>
 
 <div class="rail l" aria-hidden="true"><span>排练 · 2026</span><span>Добрый человек из Сычуани</span><span>01 / 02</span></div>
@@ -936,10 +937,68 @@ function buildPrintSheet(withProps){
   }
   el.innerHTML=h;
 }
-function printScenes(mode){
-  buildPrintSheet(mode!=="scenes");
-  try{ window.print(); }
-  catch(e){ setStatus("Печать здесь недоступна. Откройте сайт в браузере.",true); }
+/* PDF собирается прямо на странице (jsPDF): работает и на iPhone, и с иконки на экране «Домой». */
+const PDF_LIBS=["https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js","https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"];
+let pdfReady=null, pdfFonts=null;
+function loadScript(src){ return new Promise((ok,no)=>{ const e=document.createElement("script"); e.src=src; e.onload=ok; e.onerror=no; document.head.appendChild(e); }); }
+const b64=buf=>{ let s="",a=new Uint8Array(buf); for(let i=0;i<a.length;i+=0x8000) s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000)); return btoa(s); };
+function ensurePdf(){
+  if(!pdfReady) pdfReady=(async()=>{
+    if(!window.jspdf) await loadScript(PDF_LIBS[0]);
+    await loadScript(PDF_LIBS[1]);
+    const [r,b]=await Promise.all(["fonts/golos-400.ttf","fonts/golos-600.ttf"].map(u=>fetch(u).then(x=>{ if(!x.ok) throw new Error(u); return x.arrayBuffer(); })));
+    pdfFonts={r:b64(r),b:b64(b)};
+  })().catch(e=>{ pdfReady=null; throw e; });
+  return pdfReady;
+}
+function makePdf(withProps){
+  const {jsPDF}=window.jspdf, doc=new jsPDF({unit:"mm",format:"a4"});
+  doc.addFileToVFS("golos-400.ttf",pdfFonts.r); doc.addFont("golos-400.ttf","Golos","normal");
+  doc.addFileToVFS("golos-600.ttf",pdfFonts.b); doc.addFont("golos-600.ttf","Golos","bold");
+  const d=new Date(), stamp=`${d.getDate()} ${MON_G[d.getMonth()]} ${d.getFullYear()}`, M=14, W=210-2*M;
+  const RED=[211,18,59];
+  const top=()=>{ doc.setFont("Golos","bold"); doc.setFontSize(15); doc.setTextColor(0); doc.text("ДОБРЫЙ ЧЕЛОВЕК ИЗ СЫЧУАНИ",M,M+4);
+    doc.setFont("Golos","normal"); doc.setFontSize(9); doc.setTextColor(80); doc.text(`${withProps?"Сцены и реквизит":"Список сцен"} · на ${stamp}`,210-M,M+4,{align:"right"});
+    doc.setDrawColor(0); doc.setLineWidth(0.6); doc.line(M,M+7,210-M,M+7); return M+15; };
+  let y=top();
+  for(const act of [1,2]){
+    if(act===2){ if(withProps){ doc.addPage(); y=M+6; } else y=doc.lastAutoTable.finalY+11; }
+    doc.setFont("Golos","bold"); doc.setFontSize(withProps?20:16); doc.setTextColor(...RED); doc.text(act===1?"АКТ I":"АКТ II",M,y); y+=3;
+    const rows=[];
+    SCENES.forEach((sc,i)=>{ if(sc.act!==act) return;
+      const no=String(i+1).padStart(2,"0"), title=sc.title+(sc.note?(withProps?"\n":" — ")+sc.note:"");
+      if(!withProps){ rows.push([no,title]); return; }
+      const items=PROPS.filter(x=>x.scene===sc.id).sort((a,b)=>(a.at||0)-(b.at||0)).map(x=>"• "+x.text);
+      rows.push([no,title,items.length?items.join("\n"):"—"]);
+    });
+    doc.autoTable({startY:y, margin:{left:M,right:M}, head:[withProps?["№","Сцена","Реквизит"]:["№","Сцена"]], body:rows, theme:"plain",
+      styles:{font:"Golos",fontSize:withProps?11.5:13,cellPadding:withProps?2.4:2.1,textColor:0,lineColor:0,valign:"top"},
+      headStyles:{font:"Golos",fontStyle:"bold",fontSize:8.5,textColor:60},
+      columnStyles:withProps?{0:{cellWidth:11,fontStyle:"bold"},1:{cellWidth:(W-11)*0.5}}:{0:{cellWidth:11,fontStyle:"bold"}},
+      didParseCell:h=>{ if(h.section==="body"&&h.column.index===1) h.cell.styles.fontStyle="bold"; },
+      willDrawCell:h=>{ if(h.section==="head"){ doc.setLineWidth(0.5); doc.line(h.cell.x,h.cell.y+h.cell.height,h.cell.x+h.cell.width,h.cell.y+h.cell.height); } },
+      didDrawCell:h=>{ if(h.section==="body"){ doc.setLineWidth(0.2); doc.line(h.cell.x,h.cell.y+h.cell.height,h.cell.x+h.cell.width,h.cell.y+h.cell.height); } },
+      rowPageBreak:"avoid"});
+  }
+  return doc;
+}
+let pdfLink=null;
+async function printScenes(mode){
+  const withProps=mode!=="scenes", name=withProps?"Сцены-и-реквизит.pdf":"Список-сцен.pdf";
+  try{ if(!pdfFonts){ setStatus("Готовлю PDF…"); await ensurePdf(); } }
+  catch(e){ setStatus("Не удалось подготовить PDF. Проверьте интернет и попробуйте ещё раз.",true); return; }
+  const blob=makePdf(withProps).output("blob");
+  const file=new File([blob],name,{type:"application/pdf"});
+  const touch=matchMedia("(pointer:coarse)").matches;
+  if(touch&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{ await navigator.share({files:[file],title:name}); setStatus("PDF готов."); return; }
+    catch(e){ if(e&&e.name==="AbortError") return; }
+  }
+  if(pdfLink) URL.revokeObjectURL(pdfLink);
+  pdfLink=URL.createObjectURL(blob);
+  const a=document.createElement("a"); a.href=pdfLink; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+  S.pdfReady={name,url:pdfLink}; render();
+  setStatus("PDF скачан. Если файл не появился, нажмите «Открыть PDF».");
 }
 
 /* ---------- реквизит: общий список, добавляет любой ---------- */
@@ -961,8 +1020,9 @@ function propsRow(sc){
 }
 
 function viewPropList(){
+  ensurePdf().catch(()=>{});
   const ro=S.readOnly||!pcol;
-  let h=`<div class="pl-top"><h2 class="pl-h">Реквизит</h2><span class="print-btns"><button class="btn print-btn" data-act="printtab" data-mode="scenes" aria-label="Распечатать список сцен или сохранить как PDF">Сцены · PDF</button><button class="btn print-btn" data-act="printtab" data-mode="props" aria-label="Распечатать сцены с реквизитом или сохранить как PDF">Сцены + реквизит · PDF</button></span></div>`;
+  let h=`<div class="pl-top"><h2 class="pl-h">Реквизит</h2><span class="print-btns"><button class="btn print-btn" data-act="printtab" data-mode="scenes" aria-label="Распечатать список сцен или сохранить как PDF">Сцены · PDF</button><button class="btn print-btn" data-act="printtab" data-mode="props" aria-label="Распечатать сцены с реквизитом или сохранить как PDF">Сцены + реквизит · PDF</button>${S.pdfReady?`<a class="pdf-open" href="${S.pdfReady.url}" target="_blank" rel="noopener" download="${esc(S.pdfReady.name)}">Открыть PDF</a>`:""}</span></div>`;
   SCENES.forEach((sc,i)=>{
     const items=PROPS.filter(x=>x.scene===sc.id).sort((a,b)=>(a.at||0)-(b.at||0)), edit=S.propEdit===sc.id;
     if(ro&&!items.length) return;
@@ -1225,8 +1285,9 @@ function sceneCast(sc){ // → {chips:[{id,role}|{text}], ids:Set, all:bool}
 }
 const KIND_CLS={"пролог":"k-pro","лавка":"k-shop","интермедия":"k-int","пластика":"k-pl","танец":"k-dance","сцена":"k-sc"};
 function viewScenes(){
+  ensurePdf().catch(()=>{});
   const list=SCENES.map((sc,i)=>({sc,i,c:sceneCast(sc)}));
-  let h=`<div class="sc-head"><h2>Сцены <span class="muted">${SCENES.length}</span></h2><span class="print-btns"><button class="btn print-btn" data-act="printtab" data-mode="scenes" aria-label="Распечатать список сцен или сохранить как PDF">Сцены · PDF</button><button class="btn print-btn" data-act="printtab" data-mode="props" aria-label="Распечатать сцены с реквизитом или сохранить как PDF">Сцены + реквизит · PDF</button></span>
+  let h=`<div class="sc-head"><h2>Сцены <span class="muted">${SCENES.length}</span></h2><span class="print-btns"><button class="btn print-btn" data-act="printtab" data-mode="scenes" aria-label="Распечатать список сцен или сохранить как PDF">Сцены · PDF</button><button class="btn print-btn" data-act="printtab" data-mode="props" aria-label="Распечатать сцены с реквизитом или сохранить как PDF">Сцены + реквизит · PDF</button>${S.pdfReady?`<a class="pdf-open" href="${S.pdfReady.url}" target="_blank" rel="noopener" download="${esc(S.pdfReady.name)}">Открыть PDF</a>`:""}</span>
     <nav class="sc-acts" aria-label="Акты"><a href="#scenes" data-act="scact" data-a="1">Акт 1</a><a href="#scenes" data-act="scact" data-a="2">Акт 2</a></nav></div>`;
   for(const act of [1,2]){
     h+=`<section class="sc-act" id="act-${act}"><h3 class="sc-act-t"><span>${act===1?"Акт I":"Акт II"}</span><i>${list.filter(x=>x.sc.act===act).length} ${plural(list.filter(x=>x.sc.act===act).length,"сцена","сцены","сцен")}</i></h3><ol class="sc-list">`;
@@ -1502,7 +1563,11 @@ document.addEventListener("submit",e=>{
   S.keepFocus=true; addProp(scene,v).then(()=>{ const n=document.getElementById(iid); if(n){ n.value=""; n.focus(); } S.keepFocus=false; });
 });
 document.addEventListener("input",e=>{ if(e.target.id==="propIn") S.propDraft=e.target.value; if(e.target.id==="plIn") S.plDraft=e.target.value; if(e.target.id==="noteIn") S.noteDraft=e.target.value; if(e.target.id==="propEd") S.propEditDraft=e.target.value; });
-document.addEventListener("focusout",e=>{ if(["propIn","plIn","noteIn","propEd"].includes(e.target.id)&&S.pendingRender){ setTimeout(()=>{ if(document.activeElement&&["propIn","plIn","noteIn","propEd"].includes(document.activeElement.id)) return; S.pendingRender=false; render(); },0); } });
+let tapInForm=false;
+document.addEventListener("pointerdown",e=>{ tapInForm=!!e.target.closest(".note-add,.prop-add,.prop-ed"); },true);
+document.addEventListener("touchstart",e=>{ tapInForm=!!e.target.closest(".note-add,.prop-add,.prop-ed"); },{capture:true,passive:true});
+document.addEventListener("click",()=>{ setTimeout(()=>{ tapInForm=false; },0); },true);
+document.addEventListener("focusout",e=>{ if(tapInForm) return; if(["propIn","plIn","noteIn","propEd"].includes(e.target.id)&&S.pendingRender){ setTimeout(()=>{ if(document.activeElement&&["propIn","plIn","noteIn","propEd"].includes(document.activeElement.id)) return; S.pendingRender=false; render(); },0); } });
 document.addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target.id==="crPlaceText"){ e.preventDefault(); saveReh(); } });
 document.addEventListener("change",e=>{
   const t=e.target;
