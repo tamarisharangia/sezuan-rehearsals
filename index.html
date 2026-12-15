@@ -734,6 +734,38 @@ h2{font-family:var(--f-display);font-weight:600;text-transform:uppercase;letter-
 #toast{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom,0px));transform:translate(-50%,140%);z-index:50;width:min(560px,calc(100% - 24px));padding:12px 16px;border-radius:12px;background:var(--seal);color:#fff;font-size:15px;line-height:1.35;box-shadow:0 8px 30px rgb(0 0 0 / .25);transition:transform .25s;cursor:pointer}
 #toast.on{transform:translate(-50%,0)}
 .form-err{margin:0;color:var(--seal);font-size:14px;line-height:1.35}
+
+/* реквизит списком, по ролям */
+.pgs{display:flex;flex-direction:column;gap:10px;width:100%}
+.pg{display:grid;grid-template-columns:minmax(90px,190px) minmax(0,1fr);gap:4px 14px;align-items:start}
+.pg-role{font-weight:600;font-size:15px;line-height:1.4;padding-top:6px;overflow-wrap:anywhere}
+.pg-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.pi{display:flex;align-items:flex-start;gap:6px;border-bottom:1px solid var(--line);min-height:36px}
+.pi:last-child{border-bottom:0}
+.pi-t{flex:1;padding:6px 0 6px 14px;position:relative;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.pi-t::before{content:"";position:absolute;left:0;top:13px;width:6px;height:6px;background:var(--seal);transform:rotate(45deg)}
+.pi .pl-i{flex:1;min-height:40px;padding:4px 0}
+.pi-ed{display:block;padding:6px 0}
+.pi-wrap{position:relative;flex:none}
+.pi-more{border:0;background:transparent;color:var(--muted);width:36px;height:36px;display:grid;place-items:center;border-radius:8px;cursor:pointer}
+.pi-more svg{width:18px;height:18px}
+.pi-more:hover,.pi-more[aria-expanded="true"]{color:var(--ink);background:var(--track)}
+.pi-menu{position:absolute;right:0;top:38px;z-index:5;display:flex;flex-direction:column;min-width:170px;padding:6px;border:1px solid var(--ink);border-radius:10px;background:var(--card);box-shadow:0 8px 24px rgb(0 0 0 / .14)}
+.pi-menu button{border:0;background:transparent;text-align:left;font:inherit;font-size:15px;padding:10px 12px;border-radius:6px;color:var(--ink);cursor:pointer}
+.pi-menu button:hover{background:var(--track)}
+.pi-menu button.danger{color:var(--seal)}
+.prop-none{margin:0;color:var(--muted);font-size:13px;font-style:italic}
+.prop-add,.prop-ed{display:flex;flex-direction:column;gap:6px;width:100%}
+.prop-add input,.prop-ed input{flex:none}
+.role-sel{font:inherit;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);max-width:100%}
+.prop-hint{margin:0;font-size:13px;line-height:1.4;color:var(--muted)}
+.prop-hint b{color:var(--ink);font-weight:600}
+.pl-box{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:4px 12px}
+.pl-box .pi{border-bottom:1px solid var(--line)}
+@media (max-width:520px){ .pg{grid-template-columns:1fr} .pg-role{padding-top:2px} }
+.pl-box .pg-list{border:0;background:transparent;border-radius:0;overflow:visible}
+.pl-box li+li{border-top:0}
+.pl-g .pl-box{overflow:visible}
 </style>
 
 <div class="rail l" aria-hidden="true"><span>排练 · 2026</span><span>Добрый человек из Сычуани</span><span>01 / 02</span></div>
@@ -867,7 +899,7 @@ async function flush(pid){
     await col.doc(pid).set({days:packDays(daysOf(pid)), updatedAt:Date.now()});
     setStatus("Сохранено. Остальные видят изменения сразу.");
   }catch(e){
-    if(e&&e.code==="permission-denied"){ setStatus("Сохранение запрещено правилами базы. Обновите правила Firestore (см. README).",true); }
+    if(e&&e.code==="permission-denied"){ setStatus("Сохранение запрещено правилами базы. Опубликуйте правила из файла firestore.rules в Firebase.",true); }
     else if(e&&e.code==="unavailable"){ setTimeout(()=>flush(pid),1500+Math.random()*1500); writing[pid]=false; return; }
     else setStatus("Не удалось сохранить. Проверьте интернет и повторите действие.",true);
   }
@@ -891,7 +923,7 @@ async function flush(pid){
   pcol=db.collection("props");
   ncol=db.collection("notes");
   ncol.onSnapshot(snap=>{ NOTES=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>typeof x.text==="string"); renderBg(); }, ()=>{});
-  pcol.onSnapshot(snap=>{ PROPS=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>typeof x.text==="string"); renderBg(); }, ()=>{});
+  pcol.onSnapshot(snap=>{ PROPS=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>typeof x.text==="string"); renderBg(); }, e=>{ if(e&&e.code==="permission-denied") setStatus("Реквизит не загружается: в Firebase не опубликованы новые правила базы (firestore.rules). Опубликуйте их и обновите страницу.",true); });
   rcol.onSnapshot(snap=>{ REH=snap.docs.map(d=>({id:d.id,...d.data()})).filter(r=>DI[r.date]!==undefined); renderBg(); }, ()=>{});
   const slow=setTimeout(()=>{ if(!S.loaded){S.loaded=true; render();} setStatus("Не получается связаться с сервером — данные могут быть неполными.",true); },10000);
   col.onSnapshot(snap=>{
@@ -1012,18 +1044,56 @@ async function printScenes(mode){
 /* ---------- реквизит: общий список, добавляет любой ---------- */
 var PROPS, pcol; if(!Array.isArray(PROPS)) PROPS=[];
 
-const PEN_ICON='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2.5l2.5 2.5L6 12.5 3 13l.5-3z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
-function propEditForm(x){ return `<form class="prop-ed" data-id="${esc(x.id)}"><input id="propEd" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" aria-label="Исправить реквизит" value="${esc(S.propEditDraft??x.text)}"><button class="btn primary" type="submit">Сохранить</button><button class="btn ghost" type="button" data-act="propedno">Отмена</button></form>`; }
-function propCtl(x,cls){ return S.propDel===x.id
-  ? `<span class="${cls}-ask"><button class="prop-do" data-act="propdel" data-id="${esc(x.id)}">Удалить</button><button class="prop-no" data-act="propdelno">Отмена</button></span>`
-  : `<span class="${cls}-ctl"><button class="prop-e" data-act="proped" data-id="${esc(x.id)}" aria-label="Изменить «${esc(x.text)}»" title="Изменить">${PEN_ICON}</button><button class="prop-x" data-act="propdel" data-id="${esc(x.id)}" aria-label="Удалить «${esc(x.text)}»" title="Удалить">×</button></span>`; }
+/* Реквизит группируется по роли: из поля «Для кого» или из начала текста «Роль: …». */
+const capFirst=t=>t?t[0].toUpperCase()+t.slice(1):t;
+function propParts(x){
+  if(x.role) return {role:capFirst(String(x.role).trim()), item:x.text};
+  const m=String(x.text).match(/^\s*([^:\n]{1,40}?)\s*:\s*([\s\S]+)$/);
+  return m?{role:capFirst(m[1]), item:m[2].trim()}:{role:"", item:x.text};
+}
+function groupProps(items){
+  const map=new Map();
+  for(const x of items){ const p=propParts(x), k=p.role.toLowerCase(); if(!map.has(k)) map.set(k,{role:p.role,list:[]}); map.get(k).list.push({x,item:p.item}); }
+  return [...map.values()].sort((a,b)=>!a.role?1:!b.role?-1:a.role.localeCompare(b.role,"ru"));
+}
+function sceneRoles(sc){
+  const set=new Set();
+  for(const t of sc.cast){
+    if(t==="all") continue;
+    if(t==="gods"){ set.add("Боги"); continue; }
+    if(t==="family"){ set.add("Семья"); continue; }
+    const r=t[0]==="?"?t.slice(1):(t.split(":")[1]||"");
+    r.split(/\s*(?:\/|→|—)\s*/).forEach(x=>{ x=x.trim(); if(x) set.add(capFirst(x)); });
+  }
+  PROPS.filter(x=>x.scene===sc.id).forEach(x=>{ const r=propParts(x).role; if(r) set.add(r); });
+  return [...set].sort((a,b)=>a.localeCompare(b,"ru"));
+}
+const MORE_ICON='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h12M4 10h12M4 14h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+function propMore(x){
+  return `<span class="pi-wrap"><button class="pi-more" data-act="propmenu" data-id="${esc(x.id)}" aria-label="Действия с «${esc(x.text)}»" aria-expanded="${S.propMenu===x.id}" aria-haspopup="menu">${MORE_ICON}</button>${S.propMenu===x.id?`<span class="pi-menu" role="menu"><button role="menuitem" data-act="proped" data-id="${esc(x.id)}">Редактировать</button><button role="menuitem" class="danger" data-act="propdel1" data-id="${esc(x.id)}">Удалить</button></span>`:""}</span>`;
+}
+function roleSelect(sc,cur){
+  const roles=sceneRoles(sc); if(cur&&!roles.some(r=>r.toLowerCase()===cur.toLowerCase())) roles.push(cur);
+  return `<select class="role-sel" aria-label="Для кого реквизит"><option value="">Для кого — указать в тексте</option>${roles.map(r=>`<option value="${esc(r)}"${cur&&r.toLowerCase()===cur.toLowerCase()?" selected":""}>${esc(r)}</option>`).join("")}<option value="Общее"${cur==="Общее"?" selected":""}>Общее</option></select>`;
+}
+const PROP_HINT=`<p class="prop-hint">Лучше пишите так: <b>Роль: предметы</b>. Например, <i>Ван: два кувшина с водой, кружка</i></p>`;
+function propAddForm(sc,extra){
+  return `<form class="prop-add${extra||""}" data-scene="${sc.id}"><input id="propIn" type="text" maxlength="120" autocomplete="off" enterkeyhint="done" placeholder="Ван: два кувшина с водой" aria-label="Новый реквизит" value="${esc(S.propDraft||"")}">${PROP_HINT}<span class="note-btns"><button class="btn primary" type="submit">Добавить</button><button class="btn ghost" type="button" data-act="propclose">Готово</button></span></form>`;
+}
+function propEditForm(x){
+  return `<form class="prop-ed" data-id="${esc(x.id)}"><input id="propEd" type="text" maxlength="120" autocomplete="off" enterkeyhint="done" aria-label="Исправить реквизит" value="${esc(S.propEditDraft??x.text)}"><span class="note-btns"><button class="btn primary" type="submit">Сохранить</button><button class="btn ghost" type="button" data-act="propedno">Отмена</button></span></form>`;
+}
+function propGroupsHtml(items,ro,withCheck){
+  const list=[...items].sort((a,b)=>(a.at||0)-(b.at||0));
+  return `<ul class="pg-list pl-flat">${list.map(x=>
+    S.propEditId===x.id&&!ro?`<li class="pi pi-ed">${propEditForm(x)}</li>`
+    :`<li class="pi">${withCheck?`<label class="pl-i"><input type="checkbox" data-prop="${esc(x.id)}"${x.have?" checked":""}${ro?" disabled":""}><span>${esc(x.text)}</span></label>`:`<span class="pi-t">${esc(x.text)}</span>`}${ro?"":propMore(x)}</li>`).join("")}</ul>`;
+}
 function propsRow(sc){
-  const items=PROPS.filter(x=>x.scene===sc.id).sort((a,b)=>(a.at||0)-(b.at||0));
-  const edit=S.propEdit===sc.id, ro=S.readOnly||!pcol;
+  const items=PROPS.filter(x=>x.scene===sc.id), edit=S.propEdit===sc.id, ro=S.readOnly||!pcol;
   return `<div class="sc-props"><span class="sc-k">Реквизит</span>
-    <ul class="props">${items.map(x=>S.propEditId===x.id&&!ro?`<li class="prop-edli">${propEditForm(x)}</li>`:`<li class="prop${S.propDel===x.id?" del":""}"><i aria-hidden="true"></i><span>${esc(x.text)}</span>${ro?"":propCtl(x,"prop")}</li>`).join("")}${!items.length&&!edit?`<li class="prop tbd">пока пусто</li>`:""}</ul>
-    ${ro?"":(edit?`<form class="prop-add" data-scene="${sc.id}"><input id="propIn" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="Например: зонтик Шен Де" aria-label="Новый реквизит" value="${esc(S.propDraft||"")}"><button class="btn primary" type="submit">Добавить</button><button class="btn ghost" type="button" data-act="propclose">Готово</button></form>`
-      :`<button class="prop-plus" data-act="propopen" data-scene="${sc.id}">+ Добавить реквизит</button>`)}
+    ${items.length?`<div class="pgs">${propGroupsHtml(items,ro,false)}</div>`:(!edit?`<p class="prop-none">пока пусто</p>`:"")}
+    ${ro?"":(edit?propAddForm(sc,""):`<button class="prop-plus" data-act="propopen" data-scene="${sc.id}">+ Добавить реквизит</button>`)}
   </div>`;
 }
 
@@ -1032,42 +1102,42 @@ function viewPropList(){
   const ro=S.readOnly||!pcol;
   let h=`<div class="pl-top"><h2 class="pl-h">Реквизит</h2><span class="print-btns"><button class="btn print-btn" data-act="printtab" data-mode="scenes" aria-label="Распечатать список сцен или сохранить как PDF">Сцены · PDF</button><button class="btn print-btn" data-act="printtab" data-mode="props" aria-label="Распечатать сцены с реквизитом или сохранить как PDF">Сцены + реквизит · PDF</button>${S.pdfReady?`<a class="pdf-open" href="${S.pdfReady.url}" target="_blank" rel="noopener" download="${esc(S.pdfReady.name)}">Открыть PDF</a>`:""}</span></div>`;
   SCENES.forEach((sc,i)=>{
-    const items=PROPS.filter(x=>x.scene===sc.id).sort((a,b)=>(a.at||0)-(b.at||0)), edit=S.propEdit===sc.id;
+    const items=PROPS.filter(x=>x.scene===sc.id), edit=S.propEdit===sc.id;
     if(ro&&!items.length) return;
     h+=`<section class="pl-g${items.length?"":" pl-none"}"><h3><span>${String(i+1).padStart(2,"0")}</span>${esc(sc.title)}</h3>
-      ${items.length?`<ul>${items.map(x=>S.propEditId===x.id&&!ro?`<li class="pl-row">${propEditForm(x)}</li>`:`<li class="pl-row${S.propDel===x.id?" del":""}"><label class="pl-i"><input type="checkbox" data-prop="${esc(x.id)}"${x.have?" checked":""}${ro?" disabled":""}><span>${esc(x.text)}</span></label>${ro?"":propCtl(x,"pl")}</li>`).join("")}</ul>`:""}
-      ${ro?"":(edit?`<form class="prop-add pl-form" data-scene="${sc.id}"><input id="propIn" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="Новый реквизит" aria-label="Новый реквизит для сцены ${esc(sc.title)}" value="${esc(S.propDraft||"")}"><button class="btn primary" type="submit">Добавить</button><button class="btn ghost" type="button" data-act="propclose">Готово</button></form>`
-        :`<button class="prop-plus" data-act="propopen" data-scene="${sc.id}">+ Добавить реквизит</button>`)}
+      ${items.length?`<div class="pgs pl-box">${propGroupsHtml(items,ro,true)}</div>`:""}
+      ${ro?"":(edit?propAddForm(sc," pl-form"):`<button class="prop-plus" data-act="propopen" data-scene="${sc.id}">+ Добавить реквизит</button>`)}
     </section>`;
   });
   return h;
 }
+const propDoc=x=>{ const d={scene:x.scene,text:x.text,at:x.at||0}; if(typeof x.have==="boolean") d.have=x.have; if(x.role) d.role=x.role; return d; };
 async function saveProp(id,text){
-  text=text.trim().slice(0,80); const x=PROPS.find(y=>y.id===id); if(!x||!pcol) return;
+  text=text.trim().slice(0,120); const x=PROPS.find(y=>y.id===id); if(!x||!pcol) return;
   S.propEditId=null; S.propEditDraft=null;
   if(!text||text===x.text){ render(); return; }
   const old=x.text; x.text=text; render();
-  const body={scene:x.scene,text,at:x.at||0}; if(typeof x.have==="boolean") body.have=x.have;
-  try{ await pcol.doc(id).set(body); setStatus("Реквизит исправлен."); }
+  try{ await pcol.doc(id).set(propDoc(x)); setStatus("Реквизит исправлен."); }
   catch(e){ x.text=old; render(); setStatus("Не удалось сохранить изменение. Проверьте интернет.",true); }
 }
 async function toggleProp(id,have){
   const x=PROPS.find(y=>y.id===id); if(!x||!pcol) return;
   const old=x.have; x.have=have; render();
-  try{ await pcol.doc(id).set({scene:x.scene,text:x.text,at:x.at||0,have}); }
+  try{ await pcol.doc(id).set(propDoc(x)); }
   catch(e){ x.have=old; render(); setStatus("Не удалось сохранить отметку. Проверьте интернет.",true); }
 }
-async function addProp(scene,text){
-  const raw=text; text=text.trim().slice(0,80); if(!text||!pcol) return false;
+async function addProp(scene,text,role){
+  const raw=text; text=text.trim().slice(0,120); if(!text||!pcol) return false;
   const id="x"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), at=Date.now();
-  PROPS=[...PROPS,{id,scene,text,at}]; S.propDraft="";
-  try{ await pcol.doc(id).set({scene,text,at}); setStatus("Реквизит добавлен. Его видят все."); }
-  catch(e){ PROPS=PROPS.filter(x=>x.id!==id); S.propDraft=raw; setStatus(e&&e.code==="permission-denied"?"Реквизит не сохранён: база не разрешает запись. Опубликуйте новые правила в Firebase (файл firestore.rules).":"Не удалось сохранить реквизит. Проверьте интернет и попробуйте ещё раз.",true); render(); return false; }
+  const x={id,scene,text,at};
+  PROPS=[...PROPS,x]; S.propDraft="";
+  try{ await pcol.doc(id).set(propDoc(x)); setStatus("Реквизит добавлен. Его видят все."); }
+  catch(e){ PROPS=PROPS.filter(y=>y.id!==id); S.propDraft=raw; setStatus(e&&e.code==="permission-denied"?"Реквизит не сохранён: база не разрешает запись. Опубликуйте новые правила в Firebase (файл firestore.rules).":"Не удалось сохранить реквизит. Проверьте интернет и попробуйте ещё раз.",true); render(); return false; }
   render(); return true;
 }
 async function delProp(id){
-  const old=PROPS; PROPS=PROPS.filter(x=>x.id!==id); S.propDel=null; render();
-  try{ await pcol.doc(id).delete(); }catch(e){ PROPS=old; render(); setStatus("Не удалось удалить реквизит.",true); }
+  const old=PROPS; PROPS=PROPS.filter(x=>x.id!==id); S.propDel=null; S.propMenu=null; render();
+  try{ await pcol.doc(id).delete(); setStatus("Реквизит удалён."); }catch(e){ PROPS=old; render(); setStatus("Не удалось удалить реквизит.",true); }
 }
 
 /* ---------- репетиции ---------- */
@@ -1092,7 +1162,7 @@ async function saveReh(){
   if(!rcol) return fail("Нет связи с базой, поэтому репетиция не сохранится. Проверьте интернет и обновите страницу.");
   const body={date:c.date,from:c.from,to:c.to,people:[...c.people],place:c.place,updatedAt:Date.now()}; if(c.place==="other") body.placeText=c.placeText;
   c.err=""; c.saving=true; render();
-  try{ await rcol.doc(c.id||("r"+Date.now().toString(36)+Math.random().toString(36).slice(2,6))).set(body); S.create=null; setStatus("Репетиция сохранена. Она уже видна во вкладке «График репетиций».",false); render(); }
+  try{ await rcol.doc(c.id||("r"+Date.now().toString(36)+Math.random().toString(36).slice(2,6))).set(body); S.create=null; setStatus("Репетиция сохранена.",false); render(); }
   catch(e){ fail(e&&(e.code==="invalid_argument"||e.code==="permission-denied")?DENY_MSG:"Не удалось сохранить репетицию. Проверьте интернет и нажмите ещё раз."); }
 }
 const DENY_MSG="База не приняла репетицию: нет прав на запись. Попросите владельца дать вам права «Участник».";
@@ -1255,29 +1325,30 @@ function viewNow(){
 /* ---------- Сцены ---------- */
 // Состав: "pXX:Роль" — актёр в роли; "gods"/"family" — группа; "all" — все; "?Роль" — роль, у которой пока нет актёра в списке.
 const SCENES=[
- {act:1,kind:"пролог",title:"Пролог",cast:["p07:Ван","gods","?Прохожие","p01:Шен Де","p17:Клиент"]},
- {act:1,kind:"лавка",title:"Лавка 1 · Шен Де",cast:["p01:Шен Де","p10:Шин","family","?Безработный","p09:Лин То","p08:Ми Дзю"]},
- {act:1,kind:"пластика",title:"Пластический переход Шен Де в Шой Да",cast:["p01:Шен Де → Шой Да"]},
- {act:1,kind:"лавка",title:"Лавка 2 · Шой Да",cast:["family","p01:Шой Да","p09:Лин То","p17:Полицейский","p08:Ми Дзю","?Старушка"]},
- {act:1,kind:"интермедия",title:"Интермедия 1",note:"Макдональдс",cast:[]},
- {act:1,kind:"сцена",title:"Сцена в парке",cast:["p09:Проститутка","p12:Проститутка","p02:Ян Сун","p01:Шен Де","?Деревья","?Безработный","p07:Ван"]},
- {act:1,kind:"интермедия",title:"Интермедия 2",note:"Доклад о Шен Де",cast:[]},
- {act:1,kind:"сцена",title:"Сцена перед лавкой",cast:["p01:Шен Де","p07:Ван","p11:Продавец ковров","p12:Продавец ковров","p16:Шу Фу","p18:Невестка","p10:Шин","p14:Дед","p13:Внук","?Безработный"]},
- {act:1,kind:"сцена",title:"«Он летит в Пекин»",note:"Все скатываются со стола",cast:["p03:Госпожа Сун","p01:Шен Де","p02:Ян Сун","all","p13:Внук"]},
- {act:1,kind:"лавка",title:"Лавка 3 · Разборки Шой Да",cast:["p01:Шой Да / Шен Де","p02:Ян Сун","p08:Ми Дзю","p10:Шин","p16:Шу Фу","p17:Полицейский","p07:Ван"]},
- {act:1,kind:"пластика",title:"Пластическая сцена по пятёркам",note:"Закадровое видео и монолог Шен Де на авансцене",cast:["p01:Шен Де","all"]},
- {act:1,kind:"танец",title:"Аниме-танец перед свадьбой",cast:[]},
- {act:1,kind:"сцена",title:"Свадьба",cast:["all","p02:Ян Сун","p01:Шен Де","p03:Госпожа Сун","p15:Официант"]},
- {act:1,kind:"танец",title:"Сокровенный танец после свадьбы",cast:[]},
- {act:2,kind:"интермедия",title:"Интермедия 3",note:"Шен Де сама должна себе помочь: текст и пластика",cast:["p07:Ван","gods","all","p01:Шен Де","?Шой Да — Полина"]},
- {act:2,kind:"лавка",title:"Лавка 4 · Шен Де",cast:["p01:Шен Де","p10:Шин","p16:Шу Фу","p07:Ван","p20:Женщина","p19:Мужчина","p14:Дед","p13:Внук"]},
- {act:2,kind:"лавка",title:"Лавка 4 · Шой Да",cast:["p18:Невестка","p10:Шин","?Безработный","p14:Дед","p13:Внук","p09:Лин То","p07:Ван","p01:Шой Да","p08:Ми Дзю"]},
- {act:2,kind:"танец",title:"Стих Шой Да в телеге и танец пакетов",cast:["p01:Шой Да"]},
- {act:2,kind:"сцена",title:"Фабрика",note:"Боги выходят на мешки",cast:["p02:Ян Сун","p03:Госпожа Ян","p01:Шой Да","p19:Мужчина","?Надсмотрщик","?Получающие зарплату","gods"]},
- {act:2,kind:"лавка",title:"Лавка 5 · Кабинет",cast:["p01:Шой Да","?Старуха","p10:Шин","p02:Ян Сун","p07:Ван","p16:Шу Фу","p08:Ми Дзю","p17:Полицейский","?Толпа"]},
- {act:2,kind:"интермедия",title:"Интермедия 4",note:"Истерика",cast:[]},
- {act:2,kind:"сцена",title:"Суд",cast:["all"]}
+ {id:"s01",act:1,kind:"пролог",title:"Пролог",cast:["p07:Ван","gods","?Прохожие","p01:Шен Де","p17:Клиент"]},
+ {id:"s02",act:1,kind:"лавка",title:"Лавка 1 · Шен Де",cast:["p01:Шен Де","p10:Шин","family","?Безработный","p09:Лин То","p08:Ми Дзю"]},
+ {id:"s03",act:1,kind:"пластика",title:"Пластический переход Шен Де в Шой Да",cast:["p01:Шен Де → Шой Да"]},
+ {id:"s04",act:1,kind:"лавка",title:"Лавка 2 · Шой Да",cast:["family","p01:Шой Да","p09:Лин То","p17:Полицейский","p08:Ми Дзю","?Старушка"]},
+ {id:"s05",act:1,kind:"интермедия",title:"Интермедия 1",note:"Макдональдс",cast:[]},
+ {id:"s06",act:1,kind:"сцена",title:"Сцена в парке",cast:["p09:Проститутка","p12:Проститутка","p02:Ян Сун","p01:Шен Де","?Деревья","?Безработный","p07:Ван"]},
+ {id:"s07",act:1,kind:"интермедия",title:"Интермедия 2",note:"Доклад о Шен Де",cast:[]},
+ {id:"s08",act:1,kind:"сцена",title:"Сцена перед лавкой",cast:["p01:Шен Де","p07:Ван","p11:Продавец ковров","p12:Продавец ковров","p16:Шу Фу","p18:Невестка","p10:Шин","p14:Дед","p13:Внук","?Безработный"]},
+ {id:"s09",act:1,kind:"сцена",title:"«Он летит в Пекин»",note:"Все скатываются со стола",cast:["p03:Госпожа Сун","p01:Шен Де","p02:Ян Сун","all","p13:Внук"]},
+ {id:"s10",act:1,kind:"лавка",title:"Лавка 3 · Разборки Шой Да",cast:["p01:Шой Да / Шен Де","p02:Ян Сун","p08:Ми Дзю","p10:Шин","p16:Шу Фу","p17:Полицейский","p07:Ван"]},
+ {id:"s11",act:1,kind:"пластика",title:"Пластическая сцена по пятёркам",note:"Закадровое видео и монолог Шен Де на авансцене",cast:["p01:Шен Де","all"]},
+ {id:"s12",act:1,kind:"танец",title:"Аниме-танец перед свадьбой",cast:[]},
+ {id:"s13",act:1,kind:"сцена",title:"Свадьба",cast:["all","p02:Ян Сун","p01:Шен Де","p03:Госпожа Сун","p15:Официант"]},
+ {id:"s14",act:1,kind:"танец",title:"Сокровенный танец после свадьбы",cast:[]},
+ {id:"s15",act:2,kind:"интермедия",title:"Интермедия 3",note:"Шен Де сама должна себе помочь: текст и пластика",cast:["p07:Ван","gods","all","p01:Шен Де","?Шой Да — Полина"]},
+ {id:"s16",act:2,kind:"лавка",title:"Лавка 4 · Шен Де",cast:["p01:Шен Де","p10:Шин","p16:Шу Фу","p07:Ван","p20:Женщина","p19:Мужчина","p14:Дед","p13:Внук"]},
+ {id:"s17",act:2,kind:"лавка",title:"Лавка 4 · Шой Да",cast:["p18:Невестка","p10:Шин","?Безработный","p14:Дед","p13:Внук","p09:Лин То","p07:Ван","p01:Шой Да","p08:Ми Дзю"]},
+ {id:"s18",act:2,kind:"танец",title:"Стих Шой Да в телеге и танец пакетов",cast:["p01:Шой Да"]},
+ {id:"s19",act:2,kind:"сцена",title:"Фабрика",note:"Боги выходят на мешки",cast:["p02:Ян Сун","p03:Госпожа Ян","p01:Шой Да","p19:Мужчина","?Надсмотрщик","?Получающие зарплату","gods"]},
+ {id:"s20",act:2,kind:"лавка",title:"Лавка 5 · Кабинет",cast:["p01:Шой Да","?Старуха","p10:Шин","p02:Ян Сун","p07:Ван","p16:Шу Фу","p08:Ми Дзю","p17:Полицейский","?Толпа"]},
+ {id:"s21",act:2,kind:"интермедия",title:"Интермедия 4",note:"Истерика",cast:[]},
+ {id:"s22",act:2,kind:"сцена",title:"Суд",cast:["all"]}
 ];
+// Номер сцены (id) постоянный: к нему привязаны заметки и реквизит. Новой сцене — следующий свободный номер, старые не менять.
 SCENES.forEach((sc,i)=>{ if(!sc.id) sc.id="s"+String(i+1).padStart(2,"0"); });
 const GROUPS_BY=Object.fromEntries(GROUPS.map(g=>[g.id,g]));
 function sceneCast(sc){ // → {chips:[{id,role}|{text}], ids:Set, all:bool}
@@ -1405,7 +1476,7 @@ function matchBlock(){
     ${unfilled.length?`<span class="muted">ещё ничего не отметили: ${unfilled.join(", ")}</span>`:""}</div>`;
   const nav=n=>n>2?`<span class="mnav"><button class="btn" data-act="mscroll" data-dir="-1" aria-label="Листать назад">‹</button><button class="btn" data-act="mscroll" data-dir="1" aria-label="Листать вперёд">›</button></span>`:"";
   h+=`<div class="mrow"><div class="mrow-head"><span class="msub all">Могут все · ${full.length}</span>${nav(full.length)}</div>`+
-     (full.length ? `<div class="mlist">${full.map(({d,r})=>`<div class="mday has-add" data-act="gotoday" data-d="${d.iso}" role="link" tabindex="0"><span class="md">${label(d)}</span><span class="mt">${times(r)}</span><button class="madd" data-act="newreh" data-d="${d.iso}" data-s="${r[0][0]}" data-e="${r[0][1]}" aria-label="Создать репетицию ${label(d)}" title="Создать репетицию"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>`).join("")}</div>`
+     (full.length ? `<div class="mlist">${full.map(({d,r})=>`<div class="mday" data-act="gotoday" data-d="${d.iso}" role="link" tabindex="0"><span class="md">${label(d)}</span><span class="mt">${times(r)}</span></div>`).join("")}</div>`
                   : `<p class="muted mnone">Пока нет дня, когда могут все выбранные.</p>`)+`</div>`;
   if(near.length) h+=`<div class="mrow"><div class="mrow-head"><span class="msub">Без одного человека · ${near.length}</span>${nav(near.length)}</div><div class="mlist">${near.map(({d,r,out})=>`<div class="mday near" data-act="gotoday" data-d="${d.iso}" role="link" tabindex="0"><span class="md">${label(d)}</span><span class="mt">${times(r)}</span><span class="mo" title="не может: ${esc(PM[out].name)}"><svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="4.4" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M3.4 3.4l3.2 3.2M6.6 3.4L3.4 6.6" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>${esc(PM[out].name)}</span></div>`).join("")}</div></div>`;
   return h+`</section>`;
@@ -1465,7 +1536,7 @@ function viewDay(){
     band=n.runs.map(r=>`<div class="band" style="left:${pct(r[0])};width:${((r[1]-r[0])/SPAN*100).toFixed(3)}%"></div>`).join("");
     h+=`<div class="ct"><span class="ct-l">Общее время</span>`+
       (n.runs.length
-        ? `<div class="ct-list">${n.runs.map(r=>`<div class="ct-box"><span class="ct-k">с<br>до</span><span>${fmt(r[0])}<br>${fmt(r[1])}</span></div>`).join("")}</div><button class="madd" data-act="newreh" data-d="${d.iso}" data-s="${n.runs[0][0]}" data-e="${n.runs[0][1]}" aria-label="Создать репетицию в это время" title="Создать репетицию"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>`
+        ? `<div class="ct-list">${n.runs.map(r=>`<div class="ct-box"><span class="ct-k">с<br>до</span><span>${fmt(r[0])}<br>${fmt(r[1])}</span></div>`).join("")}</div>`
         : `<span class="ct-none">${n.unknown&&!n.out?`ждём отметок от ${n.unknown} чел.`:"нет общего времени"}</span>`)+`</div>`;
   }
   const groups={yes:[],no:[],none:[]};
@@ -1480,7 +1551,6 @@ function viewDay(){
     return `<div class="prow2${S.need.size&&!S.need.has(p.id)?" dim":""}"><div class="pn2" title="${esc(p.name)} — ${esc(p.role)}">${nm(p)}</div><div class="bar">${band}${v.map(seg).join("")}</div></div>`;};
   if(groups.yes.length) h+=`<div class="plist"><div class="prow2 scale-row"><div></div>${scaleHtml()}</div>${groups.yes.map(row).join("")}</div>`;
   else h+=`<div class="muted" style="margin:14px 0">На этот день пока никто не отметил свободное время.</div>`;
-  if(!hasCt||!n.runs.length) h+=`<button class="btn day-add" data-act="newreh" data-d="${d.iso}">+ Создать репетицию в этот день</button>`;
   if(groups.no.length) h+=`<div class="group-title red">Не могут · ${groups.no.length}</div><div>${groups.no.map(nm).join(", ")}</div>`;
   if(groups.none.length) h+=`<div class="group-title">Ещё не отметили · ${groups.none.length}</div><div class="muted">${groups.none.map(nm).join(", ")}</div>`;
   return h;
@@ -1488,6 +1558,7 @@ function viewDay(){
 
 /* ---------- events ---------- */
 document.addEventListener("click",e=>{
+  if(S.propMenu&&!e.target.closest(".pi-wrap")){ S.propMenu=null; render(); if(!e.target.closest("[data-act]")) return; }
   if(S.propDel&&!e.target.closest(".prop.del,.pl-row.del")){ S.propDel=null; render(); if(!e.target.closest("[data-act]")) return; }
   if(S.noteDel&&!e.target.closest(".note.del")){ S.noteDel=null; render(); if(!e.target.closest("[data-act]")) return; }
   const b=e.target.closest("[data-act]"); if(!b||b.tagName==="SELECT") return;
@@ -1521,8 +1592,10 @@ document.addEventListener("click",e=>{
     case "scact": { e.preventDefault(); const el=document.getElementById("act-"+b.dataset.a); el&&el.scrollIntoView({block:"start",behavior:"smooth"}); break; }
     case "propopen": S.propEdit=b.dataset.scene; S.propDraft=""; S.propDel=null; render(); { const i=document.getElementById("propIn"); i&&i.focus(); } break;
     case "propdelno": S.propDel=null; render(); break;
+    case "propmenu": { const id=b.dataset.id; S.propMenu=S.propMenu===id?null:id; render(); break; }
+    case "propdel1": delProp(b.dataset.id); break;
     case "printtab": printScenes(b.dataset.mode); break;
-    case "proped": { const x=PROPS.find(y=>y.id===b.dataset.id); if(!x) break; S.propEditId=x.id; S.propEditDraft=x.text; S.propDel=null; render(); const i=document.getElementById("propEd"); if(i){ i.focus(); i.setSelectionRange(i.value.length,i.value.length); } break; }
+    case "proped": { const x=PROPS.find(y=>y.id===b.dataset.id); if(!x) break; S.propMenu=null; S.propEditId=x.id; S.propEditDraft=x.text; S.propDel=null; render(); const i=document.getElementById("propEd"); if(i){ i.focus(); i.setSelectionRange(i.value.length,i.value.length); } break; }
     case "propedno": S.propEditId=null; S.propEditDraft=null; render(); break;
     case "casttog": { S.castOpen=S.castOpen||new Set(); const id=b.dataset.scene; S.castOpen.has(id)?S.castOpen.delete(id):S.castOpen.add(id); render(); break; }
     case "noteopen": S.noteEdit=b.dataset.scene; S.noteDraft=""; S.noteErr=""; S.noteDel=null; render(); { const i=document.getElementById("noteIn"); i&&i.focus(); } break;
@@ -1566,9 +1639,8 @@ document.addEventListener("submit",e=>{
   const nf=e.target.closest(".note-add");
   if(nf){ e.preventDefault(); const t=nf.querySelector("textarea"); addNote(nf.dataset.scene,t.value).then(ok=>{ const n=document.getElementById("noteIn"); if(n){ if(ok) n.value=""; n.focus(); } }); return; }
   const f=e.target.closest(".prop-add"); if(!f) return; e.preventDefault();
-  const i=f.querySelector("input"), sel=f.querySelector("select"), v=i.value, iid=i.id;
-  const scene=sel?sel.value:f.dataset.scene; if(sel){ S.plScene=scene; S.plDraft=""; }
-  addProp(scene,v).then(ok=>{ const n=document.getElementById(iid); if(n){ if(ok) n.value=""; n.focus(); } });
+  const i=f.querySelector("input"), v=i.value, iid=i.id;
+  addProp(f.dataset.scene,v).then(ok=>{ const n=document.getElementById(iid); if(n){ if(ok) n.value=""; n.focus(); } });
 });
 document.addEventListener("input",e=>{ if(e.target.id==="propIn") S.propDraft=e.target.value; if(e.target.id==="plIn") S.plDraft=e.target.value; if(e.target.id==="noteIn") S.noteDraft=e.target.value; if(e.target.id==="propEd") S.propEditDraft=e.target.value; });
 let tapInForm=false;
@@ -1580,6 +1652,7 @@ document.addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target.id==="crPl
 document.addEventListener("change",e=>{
   const t=e.target;
   if(t.dataset.prop){ toggleProp(t.dataset.prop,t.checked); return; }
+  if(t.classList.contains("role-sel")&&t.closest(".prop-add")){ S.propRole=t.value; const i=t.closest("form").querySelector("input"); if(i) i.placeholder=t.value?"Например: два кувшина с водой":"Например: Ван: два кувшина с водой"; return; }
   if(t.id==="plScene"){ S.plScene=t.value; return; }
   if(t.id==="scWho"){ S.scWho=t.value; ls.set("scWho",t.value); render(); return; }
   if(t.dataset.cr&&S.create){ const c=S.create; if(t.dataset.cr==="date"){ c.date=t.value; c.err=""; } else if(t.dataset.cr==="place"){ c.place=t.value; c.err=""; render(); if(c.place==="other"){ const i=document.getElementById("crPlaceText"); i&&i.focus(); } return; } else { c[t.dataset.cr]=+t.value; if(t.dataset.cr==="from"&&c.to<=c.from) c.to=Math.min(T1,c.from+120); } render(); return; } if(t.dataset.act==="from"){S.from=+t.value; if(S.to<=S.from) S.to=Math.min(T1,S.from+120); applyRange(t.dataset.d);}
@@ -1600,6 +1673,7 @@ function route(){
 }
 document.addEventListener("keydown",e=>{
   if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)&&e.target.id==="noteIn"){ e.preventDefault(); e.target.form&&e.target.form.requestSubmit(); return; }
+  if(e.key==="Escape"&&S.propMenu){ S.propMenu=null; render(); return; }
   if(e.key==="Escape"&&S.propEditId){ S.propEditId=null; S.propEditDraft=null; render(); return; }
   if(e.key==="Escape"&&S.noteDel){ S.noteDel=null; render(); return; }
   if(e.key==="Escape"&&S.noteEdit){ S.noteEdit=null; S.noteDraft=""; render(); return; }
